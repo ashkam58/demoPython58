@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse: The Real-World Planet</title>
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Three.js for the 3D Globe -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Splide.js for the Sliding Carousel -->
+    <script src="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/js/splide.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@splidejs/splide@4.1.4/dist/css/splide.min.css">
+
+
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: url('./assets/The Real-World Planet.png') center/cover no-repeat;
+            /* Vibrant Purple Background */
+            font-family: 'Comic Neue', cursive;
+            touch-action: none;
+        }
+
+        /* Comic Book Halftone Background */
+        .halftone {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, #000 2px, transparent 2.5px);
+            background-size: 16px 16px;
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Comic Shadows & Borders */
+        .comic-border {
+            border: 4px solid #1A1A1A;
+            border-radius: 20px;
+        }
+
+        .comic-shadow {
+            box-shadow: 8px 8px 0px 0px #1A1A1A;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .speech-bubble {
+            background: white;
+            border: 4px solid #1A1A1A;
+            border-radius: 30px;
+            position: relative;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 20px 20px 0 20px;
+            border-style: solid;
+            border-color: #1A1A1A transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 14px 14px 0 14px;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+            z-index: 1;
+        }
+
+        /* 3D Globe Styles */
+        #globe-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* HUGE Comic Orbit Labels */
+        .orbit-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            background: #FFD500;
+            border: 4px solid #1A1A1A;
+            border-radius: 50%;
+            width: 90px;
+            height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+            box-shadow: 6px 6px 0px #1A1A1A;
+            user-select: none;
+        }
+
+        @media (min-width: 768px) {
+            .orbit-label {
+                width: 120px;
+                height: 120px;
+            }
+        }
+
+        .orbit-label:hover {
+            background: #00E676;
+            box-shadow: 8px 8px 0px #1A1A1A;
+            transform: translate(-50%, -50%) scale(1.15);
+            z-index: 30 !important;
+        }
+
+        .orbit-label:active {
+            transform: translate(-50%, -50%) scale(0.95);
+            box-shadow: 2px 2px 0px #1A1A1A;
+        }
+
+        .orbit-icon {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        @media (min-width: 768px) {
+            .orbit-icon {
+                width: 65px;
+                height: 65px;
+            }
+        }
+
+        .orbit-title {
+            font-family: 'Bangers', cursive;
+            font-size: 0.8rem;
+            color: #1A1A1A;
+            background: white;
+            padding: 2px 8px;
+            border: 2px solid #1A1A1A;
+            border-radius: 10px;
+            position: absolute;
+            bottom: -15px;
+            white-space: nowrap;
+        }
+
+        @media (min-width: 768px) {
+            .orbit-title {
+                font-size: 1.1rem;
+                bottom: -20px;
+            }
+        }
+
+        /* Slide.js / Splide Carousel Modal Overlay */
+        #slider-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splide__slide {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .slide-card {
+            background: white;
+            border: 6px solid #1A1A1A;
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 12px 12px 0px #FF007F;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #FF007F;
+            border: 4px solid #1A1A1A;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-family: 'Bangers', cursive;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            box-shadow: 4px 4px 0px #1A1A1A;
+            z-index: 110;
+        }
+
+        .close-btn:hover {
+            background: #FFD500;
+            color: #1A1A1A;
+            transform: scale(1.1);
+        }
+
+        .close-btn:active {
+            transform: scale(0.9);
+            box-shadow: 0 0 0 #1A1A1A;
+        }
+
+        /* Customizing Splide Arrows & Pagination */
+        .splide__arrow {
+            background: #00A8E8;
+            width: 60px;
+            height: 60px;
+            border: 4px solid #1A1A1A;
+            box-shadow: 4px 4px 0 #1A1A1A;
+            opacity: 1;
+        }
+
+        .splide__arrow svg {
+            fill: white;
+            width: 25px;
+            height: 25px;
+        }
+
+        .splide__arrow:hover {
+            background: #00E676;
+            transform: scale(1.1);
+        }
+
+        .splide__pagination__page {
+            background: #1A1A1A;
+            border: 2px solid white;
+            width: 15px;
+            height: 15px;
+            opacity: 0.5;
+        }
+
+        .splide__pagination__page.is-active {
+            background: #FFD500;
+            transform: scale(1.5);
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="halftone"></div>
+
+    <!-- Main Content View -->
+    <main class="w-full h-full flex flex-col p-4 md:p-8 pt-6 absolute inset-0 z-10">
+
+        <!-- Top Header Bubble -->
+        <div class="w-full max-w-3xl mx-auto z-20 pointer-events-none mt-4 md:mt-8">
+            <div class="speech-bubble p-4 md:p-6 text-center comic-shadow mx-auto">
+                <h1 class="font-bangers text-3xl md:text-5xl text-comic-magenta uppercase tracking-widest drop-shadow-md"
+                    style="-webkit-text-stroke: 1px black;">
+                    WHERE IS CODING USED?
+                </h1>
+                <p class="text-gray-800 font-bold text-base md:text-xl mt-2 max-w-xl mx-auto">
+                    Spin the planet! Tap the giant icons to discover how coding builds our real world!
+                </p>
+            </div>
+        </div>
+
+        <!-- Real-World Planet -->
+        <div class="relative flex-1 w-full h-full mt-4" id="globe-wrapper">
+            <div id="globe-container"></div>
+            <!-- Huge Labels injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- Sliding Carousel Modal (Splide.js) -->
+    <div id="slider-modal">
+        <div class="close-btn" onclick="closeSlider()">X</div>
+
+        <div class="w-full max-w-5xl px-4">
+            <section id="content-slider" class="splide" aria-label="Information Details">
+                <div class="splide__track">
+                    <ul class="splide__list" id="splide-list">
+                        <!-- Slides injected via JS -->
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA STRUCTURES
+        // ==========================================
+        const industries = [
+            { id: 'tech', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4bb/512.gif', title: 'Technology', desc: 'Shows how everyday apps, websites, and complex software architectures are built.', color: '#00A8E8' },
+            { id: 'finance', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4c8/512.gif', title: 'Finance', desc: 'Explains how coding secures digital banking, drives trading algorithms, and manages secure transactions.', color: '#00E676' },
+            { id: 'agri', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f69c/512.gif', title: 'Agriculture', desc: 'Highlights automated farming operations, drone crop tracking, and smart irrigation systems.', color: '#FFD500' },
+            { id: 'media', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3ac/512.gif', title: 'Media & Ent.', desc: 'Shows how cutting-edge video games, CGI movies, and streaming platforms are created.', color: '#FF007F' },
+            { id: 'gov', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3db_fe0f/512.gif', title: 'Government', desc: 'Explains digital infrastructure, national cybersecurity, and modern civic technologies.', color: '#00A8E8' },
+            { id: 'health', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3e5/512.gif', title: 'Healthcare', desc: 'Highlights digital medical records, AI diagnostics, and precise robotic surgeries.', color: '#00E676' },
+            { id: 'mfg', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3ed/512.gif', title: 'Manufacturing', desc: 'Shows advanced robotics, supply chain optimization, and flawless assembly line automation.', color: '#FFD500' },
+            { id: 'retail', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f6cd_fe0f/512.gif', title: 'Retail', desc: 'Explains global e-commerce platforms, personalized algorithms, and automated inventory systems.', color: '#FF007F' },
+            { id: 'edu', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4da/512.gif', title: 'Education', desc: 'Shows interactive learning platforms, digital classrooms, and personalized tutoring AIs.', color: '#00A8E8' },
+            { id: 'trans', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f686/512.gif', title: 'Transportation', desc: 'Highlights GPS navigation networks, global logistics, and self-driving car software.', color: '#00E676' },
+            { id: 'env', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f30d/512.gif', title: 'Env. Science', desc: 'Explains complex climate modeling, ecological predictions, and global data tracking systems.', color: '#FFD500' }
+        ];
+
+        let splideInstance;
+
+        // ==========================================
+        // 2. SPLIDE.JS CAROUSEL SETUP
+        // ==========================================
+        function initSplide() {
+            splideInstance = new Splide('#content-slider', {
+                type: 'slide',
+                perPage: 1,
+                focus: 'center',
+                gap: '2rem',
+                arrows: true,
+                pagination: true,
+                speed: 600,
+                easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
+            }).mount();
+        }
+
+        function populateAndOpenSlider(startIndex) {
+            const list = document.getElementById('splide-list');
+            const modal = document.getElementById('slider-modal');
+            list.innerHTML = '';
+
+            modal.style.pointerEvents = 'auto';
+
+            industries.forEach((item) => {
+                const slide = document.createElement('li');
+                slide.className = 'splide__slide';
+                slide.innerHTML = `
+                    <div class="slide-card" style="box-shadow: 12px 12px 0px ${item.color};">
+                        <div class="mb-4 bg-gray-100 w-32 h-32 mx-auto rounded-full flex items-center justify-center border-6 border-comic-dark shadow-[4px_4px_0_#1A1A1A] overflow-hidden">
+                            <img src="${item.icon}" alt="${item.title}" class="w-24 h-24 object-contain">
+                        </div>
+                        <h2 class="font-bangers text-4xl md:text-6xl mb-4 uppercase tracking-wider" style="color: ${item.color}; -webkit-text-stroke: 1px #1A1A1A;">${item.title}</h2>
+                        <p class="text-xl md:text-2xl text-gray-800 font-bold leading-relaxed border-l-8 pl-4 text-left" style="border-color: ${item.color};">
+                            ${item.desc}
+                        </p>
+                    </div>
+                `;
+                list.appendChild(slide);
+            });
+
+            splideInstance.refresh();
+            splideInstance.go(startIndex);
+
+            gsap.to(modal, { opacity: 1, duration: 0.4, ease: "power2.out" });
+
+            // Pop effect for the card
+            gsap.fromTo(".slide-card", { scale: 0.5, rotation: (Math.random() * 10 - 5) }, { scale: 1, rotation: 0, duration: 0.6, ease: "back.out(1.5)" });
+        }
+
+        function closeSlider() {
+            const modal = document.getElementById('slider-modal');
+            modal.style.pointerEvents = 'none';
+            gsap.to(modal, { opacity: 0, duration: 0.3, ease: "power2.in" });
+        }
+
+        // ==========================================
+        // 3. THREE.JS COMIC GLOBE
+        // ==========================================
+        function initGlobe() {
+            const container = document.getElementById('globe-container');
+            const scene = new THREE.Scene();
+
+            // Adjust camera aspect based on container size
+            const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = window.innerWidth < 768 ? 9 : 7; // Move camera back on mobile
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambient = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(5, 5, 5);
+            scene.add(dirLight);
+
+            const globeGroup = new THREE.Group();
+
+            // Vibrant Inner Core
+            const coreGeo = new THREE.SphereGeometry(2, 32, 32);
+            const coreMat = new THREE.MeshStandardMaterial({ color: 0x00A8E8, roughness: 0.3, metalness: 0.1 });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            globeGroup.add(core);
+
+            // Comic Outline / Wireframe
+            const wireGeo = new THREE.IcosahedronGeometry(2.05, 3);
+            const wireMat = new THREE.MeshBasicMaterial({ color: 0xFF007F, wireframe: true, transparent: true, opacity: 0.5 });
+            const wire = new THREE.Mesh(wireGeo, wireMat);
+            globeGroup.add(wire);
+
+            scene.add(globeGroup);
+
+            // Create Orbiting Huge HTML Labels
+            const wrapper = document.getElementById('globe-wrapper');
+            const totalInd = industries.length;
+
+            // Colors for variety
+            const bgColors = ['#FFD500', '#00E676', '#00A8E8', '#FF007F', '#F97316', '#8B5CF6'];
+
+            industries.forEach((ind, i) => {
+                const label = document.createElement('div');
+                label.className = 'orbit-label';
+                label.style.backgroundColor = bgColors[i % bgColors.length];
+                // Make text white if background is dark
+                if (label.style.backgroundColor === 'rgb(139, 92, 246)' || label.style.backgroundColor === 'rgb(255, 0, 127)') {
+                    label.style.color = 'white';
+                }
+
+                label.innerHTML = `
+                    <img src="${ind.icon}" alt="${ind.title}" class="orbit-icon">
+                    <span class="orbit-title">${ind.title}</span>
+                `;
+                label.onclick = () => populateAndOpenSlider(i);
+
+                // Store angle for animation
+                label.userData = {
+                    angle: (i / totalInd) * Math.PI * 2,
+                    speed: 0.0015 + (Math.random() * 0.001),
+                    // Adding a slight vertical wobble
+                    wobbleSpeed: 0.01 + (Math.random() * 0.02),
+                    wobbleOffset: Math.random() * Math.PI * 2
+                };
+                wrapper.appendChild(label);
+            });
+
+            const labels = document.querySelectorAll('.orbit-label');
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                // Adjust camera distance for mobile
+                camera.position.z = window.innerWidth < 768 ? 9 : 7;
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = Date.now() * 0.001;
+
+                globeGroup.rotation.y += 0.003;
+                globeGroup.rotation.x += 0.001;
+
+                // Animate HTML labels in a wide orbit
+                const cx = container.clientWidth / 2;
+                const cy = container.clientHeight / 2;
+
+                // Radius depends on screen size so they don't overflow
+                const radiusX = container.clientWidth * (window.innerWidth < 768 ? 0.35 : 0.3);
+                const radiusY = container.clientHeight * 0.3;
+
+                labels.forEach((label) => {
+                    label.userData.angle += label.userData.speed;
+
+                    const x = cx + Math.cos(label.userData.angle) * radiusX;
+                    const wobble = Math.sin(t * label.userData.wobbleSpeed * 100 + label.userData.wobbleOffset) * 20;
+                    const y = cy + Math.sin(label.userData.angle) * radiusY + wobble;
+
+                    // Scale and Z-Index based on Y position (simulating a tilted orbit)
+                    const depth = Math.sin(label.userData.angle);
+                    const zScale = 0.7 + (depth * 0.3); // Scale between 0.4 and 1.0
+
+                    label.style.left = `${x}px`;
+                    label.style.top = `${y}px`;
+                    label.style.transform = `translate(-50%, -50%) scale(${zScale})`;
+
+                    // If in back, lower z-index and darken slightly
+                    if (depth > 0) {
+                        label.style.zIndex = 20;
+                        label.style.filter = 'brightness(1)';
+                    } else {
+                        label.style.zIndex = 5;
+                        label.style.filter = 'brightness(0.5)';
+                    }
+                });
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // ==========================================
+        // 4. INITIALIZATION
+        // ==========================================
+        window.onload = () => {
+            initSplide();
+            initGlobe();
+
+            // Entrance Animations
+            gsap.from(".speech-bubble", {
+                y: -50, scale: 0.8, opacity: 0, duration: 1.2, ease: "elastic.out(1, 0.5)"
+            });
+        };
+    </script>
+</body>
+
+</html>

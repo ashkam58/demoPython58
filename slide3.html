@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse: The Warm-Up Labyrinth</title>
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Three.js for the 3D Environment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: url('./assets/The Warm-Up Labyrinth.png') center/cover no-repeat;
+            /* Bright Blue Sky Background */
+            touch-action: none;
+            /* Prevent scroll on touch devices */
+        }
+
+        /* Halftone Comic Background applied over ThreeJS */
+        .halftone-overlay {
+            background-image: radial-gradient(circle, #fff 2px, transparent 2.5px);
+            background-size: 16px 16px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Subtle background dimmer */
+        #bg-dimmer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Comic UI Elements */
+        .comic-border {
+            border: 4px solid #1A1A1A;
+            border-radius: 12px;
+        }
+
+        .comic-shadow {
+            box-shadow: 6px 6px 0px 0px #1A1A1A;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .comic-shadow:active {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0px 0px #1A1A1A;
+        }
+
+        .btn-hover:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-hover:active {
+            transform: scale(0.95);
+        }
+
+        .speech-bubble {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 4px solid #1A1A1A;
+            border-radius: 30px;
+            position: relative;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 20px 20px 0 20px;
+            border-style: solid;
+            border-color: #1A1A1A transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 14px 14px 0 14px;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+            z-index: 1;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-top: 4px solid #1A1A1A;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Input Buttons */
+        .cmd-btn {
+            width: 60px;
+            height: 60px;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #FFD500;
+            color: #1A1A1A;
+            border: 4px solid #1A1A1A;
+            border-radius: 16px;
+            box-shadow: 0 6px 0px #1A1A1A;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.1s;
+            user-select: none;
+        }
+
+        .cmd-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0px #1A1A1A;
+            background: #FFC000;
+        }
+
+        /* Sequence Bar */
+        .slot {
+            width: 50px;
+            height: 50px;
+            border: 4px dashed #ccc;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .slot.filled {
+            border: 4px solid #1A1A1A;
+            background: #00A8E8;
+            cursor: pointer;
+        }
+
+        .slot.filled:hover::after {
+            content: '❌';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: white;
+            border-radius: 50%;
+            font-size: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .slot.executing {
+            border-color: #00E676;
+            background: #00E676;
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0, 230, 118, 0.8);
+        }
+
+        .play-btn {
+            background: #00E676;
+            color: white;
+            font-family: 'Bangers', cursive;
+            font-size: 2.5rem;
+            padding: 10px 30px;
+            letter-spacing: 2px;
+            border: 6px solid #1A1A1A;
+            border-radius: 20px;
+            box-shadow: 0 8px 0px #008C46, 0 8px 0 6px #1A1A1A;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .play-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0px #008C46, 0 0px 0 6px #1A1A1A;
+        }
+
+        .play-btn:disabled {
+            background: #ccc;
+            box-shadow: 0 8px 0px #999, 0 8px 0 6px #1A1A1A;
+            cursor: not-allowed;
+            color: #666;
+            transform: none;
+        }
+
+        /* Comic Pop Text */
+        .action-text {
+            position: absolute;
+            font-family: 'Bangers', cursive;
+            font-size: 5rem;
+            color: #FF007F;
+            text-shadow: 4px 4px 0px #1A1A1A, -2px -2px 0 #fff;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        @media (min-width: 768px) {
+            .cmd-btn {
+                width: 80px;
+                height: 80px;
+                font-size: 3rem;
+            }
+
+            .slot {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Wrapper: flex row — game on left, controls on right -->
+    <div style="display:flex; flex-direction:row; width:100%; height:100%; overflow:hidden;">
+
+        <!-- LEFT: 3D Game View -->
+        <div id="game-view" style="position:relative; flex:1; overflow:hidden;
+                   background:url('./assets/The Warm-Up Labyrinth.png') center/cover no-repeat;">
+            <div id="canvas-container" style="position:absolute;inset:0;z-index:0;"></div>
+            <div style="position:absolute;inset:0;pointer-events:none;z-index:1;background:rgba(0,0,0,0.18);"></div>
+            <div id="action-text" class="action-text">BAM!</div>
+
+
+
+            <!-- Floating instruction bubble -->
+            <div style="position:absolute;top:16px;left:0;width:100%;display:flex;justify-content:center;
+                        pointer-events:none;padding:0 16px;z-index:40;box-sizing:border-box;">
+                <div class="speech-bubble comic-shadow"
+                    style="padding:12px 20px;width:100%;max-width:480px;pointer-events:auto;">
+                    <h1 id="level-title" class="font-bangers" style="font-size:1.6rem;color:#00A8E8;-webkit-text-stroke:1px black;
+                               text-align:center;margin:0;letter-spacing:1px;">
+                        LEVEL 1: WARM UP
+                    </h1>
+                    <p id="teacher-subtext"
+                        style="font-weight:bold;font-size:0.85rem;color:#333;margin:6px 0 0;text-align:center;line-height:1.3;">
+                        I'll teach you! Tap the RIGHT arrow twice to reach the
+                        <span
+                            style="background:#1A1A1A;color:#FFD500;padding:1px 6px;border-radius:4px;font-weight:900;">KEY</span>!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Control Panel Sidebar -->
+        <div id="control-sidebar" style="width:340px;min-width:300px;height:100%;
+                   background:rgba(255,255,255,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+                   border-left:8px solid #1A1A1A;display:flex;flex-direction:column;
+                   padding:16px;z-index:10;overflow-y:auto;box-sizing:border-box;gap:12px;">
+
+            <!-- Level badge -->
+            <div style="background:rgba(255,255,255,0.7);padding:10px 14px;border-radius:14px;
+                        border:2px solid #1A1A1A;box-shadow:3px 3px 0 #1A1A1A;
+                        display:flex;align-items:center;justify-content:space-between;">
+                <span class="font-bangers" style="font-size:1.1rem;color:#333;letter-spacing:1px;">WARM-UP
+                    LABYRINTH</span>
+                <span style="font-size:1.5rem;">🔑</span>
+            </div>
+
+            <!-- D-Pad Commands -->
+            <div
+                style="background:rgba(255,255,255,0.7);padding:14px;border-radius:16px;
+                        border:2px solid #1A1A1A;box-shadow:3px 3px 0 #1A1A1A;display:flex;flex-direction:column;align-items:center;">
+                <p class="font-bangers" style="font-size:0.8rem;color:#888;margin:0 0 8px;letter-spacing:2px;">COMMANDS
+                </p>
+                <!-- D-Pad grid -->
+                <div
+                    style="display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;">
+                    <div></div>
+                    <button class="cmd-btn"
+                        onclick="addCommand('UP', '<span style=&quot;font-size:1.2rem&quot;>⬆️</span>')">⬆️</button>
+                    <div></div>
+                    <button class="cmd-btn"
+                        onclick="addCommand('LEFT', '<span style=&quot;font-size:1.2rem&quot;>⬅️</span>')">⬅️</button>
+                    <button class="cmd-btn"
+                        onclick="addCommand('DOWN', '<span style=&quot;font-size:1.2rem&quot;>⬇️</span>')">⬇️</button>
+                    <button class="cmd-btn"
+                        onclick="addCommand('RIGHT', '<span style=&quot;font-size:1.2rem&quot;>➡️</span>')">➡️</button>
+                </div>
+            </div>
+
+            <!-- Sequence tray -->
+            <div style="flex:1;background:rgba(255,255,255,0.7);padding:12px;border-radius:16px;
+                        border:2px solid #1A1A1A;box-shadow:3px 3px 0 #1A1A1A;
+                        display:flex;flex-direction:column;min-height:0;overflow:hidden;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span class="font-bangers" style="font-size:1.3rem;color:#FF007F;letter-spacing:1px;">YOUR
+                        CODE</span>
+                    <button onclick="clearSequence()" style="background:#ef4444;color:white;font-size:0.75rem;font-weight:bold;
+                               padding:4px 12px;border-radius:8px;border:2px solid #1A1A1A;
+                               box-shadow:2px 2px 0 #1A1A1A;cursor:pointer;">CLEAR ALL</button>
+                </div>
+                <div id="sequence-container"
+                    style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;overflow-y:auto;flex:1;"></div>
+                <p style="font-size:0.7rem;color:#aaa;font-weight:bold;text-align:center;margin:8px 0 0;">
+                    Tap an arrow to delete it
+                </p>
+            </div>
+
+            <!-- Run Button -->
+            <button class="play-btn" id="play-btn" onclick="executeSequence()" style="width:100%;margin-top:auto;">RUN
+                CODE!</button>
+
+        </div>
+    </div>
+
+
+    <!-- Final Success Modal: fixed so it always covers full viewport -->
+    <div id="success-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999;
+               flex-direction:column; align-items:center; justify-content:center; padding:1rem;">
+        <div id="success-card"
+            style="background:white; padding:2rem 3rem; border:8px solid #1A1A1A; border-radius:24px;
+                   text-align:center; max-width:500px; width:90%; box-shadow:12px 12px 0 #1A1A1A; transform:scale(0); position:relative;">
+            <div style="position:absolute;top:-48px;left:50%;transform:translateX(-50%);font-size:4rem;">🔑</div>
+            <div style="font-size:5rem;margin-bottom:0.5rem;" class="animate-bounce">🤩</div>
+            <h1
+                style="font-family:'Bangers',cursive;font-size:3.5rem;color:#00E676;-webkit-text-stroke:2px black;margin:0.5rem 0;">
+                LEVEL CLEARED!</h1>
+            <p style="font-weight:bold;font-size:1.4rem;color:#333;margin-bottom:1.5rem;" id="success-subtext">You are a
+                coding master!</p>
+            <button id="modal-action-btn" style="background:#FF007F;color:white;font-family:'Bangers',cursive;font-size:2rem;
+                       padding:0.75rem 2.5rem;border:4px solid #1A1A1A;border-radius:9999px;
+                       box-shadow:6px 6px 0 #1A1A1A;cursor:pointer;letter-spacing:1px;">
+                NEXT LEVEL ➡️
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. GAME LOGIC & LEVELS STATE
+        // ==========================================
+
+        // Floating Island Grid: 0=Empty(Fall), 1=Safe Path, 2=Start, 3=Goal(Key)
+        const levels = [
+            {
+                title: "LEVEL 1: WARM UP",
+                hint: "I'll teach you! Tap the <span class='text-blue-500 font-bold'>RIGHT ➡️</span> arrow twice to reach the key!",
+                maxSteps: 2,
+                grid: [
+                    [2, 1, 3]
+                ]
+            },
+            {
+                title: "LEVEL 2: THE CORNER",
+                hint: "Now you try! Go <span class='text-blue-500 font-bold'>RIGHT ➡️</span>, then <span class='text-blue-500 font-bold'>DOWN ⬇️</span>, then <span class='text-blue-500 font-bold'>RIGHT ➡️</span>.",
+                maxSteps: 3,
+                grid: [
+                    [2, 1, 0],
+                    [0, 1, 3]
+                ]
+            },
+            {
+                title: "LEVEL 3: ZIG ZAG",
+                hint: "Watch your step! Guide the robot down the stairs.",
+                maxSteps: 5,
+                grid: [
+                    [2, 1, 0, 0],
+                    [0, 1, 1, 0],
+                    [0, 0, 1, 3]
+                ]
+            },
+            {
+                title: "LEVEL 4: GOING UP",
+                hint: "Remember to use the <span class='text-blue-500 font-bold'>UP ⬆️</span> arrow this time!",
+                maxSteps: 5,
+                grid: [
+                    [0, 3, 1],
+                    [0, 0, 1],
+                    [2, 1, 1]
+                ]
+            },
+            {
+                title: "LEVEL 5: THE LONG WALK",
+                hint: "Final Challenge! Take your time and plan out the full path.",
+                maxSteps: 8,
+                grid: [
+                    [2, 1, 1, 1],
+                    [0, 0, 0, 1],
+                    [3, 1, 1, 1]
+                ]
+            }
+        ];
+
+        let currentLevelIndex = 0;
+        let sequence = [];
+        let isExecuting = false;
+
+        // Avatar positions & 3D Math
+        let startLogical = { r: 0, c: 0 };
+        let avatarLogical = { r: 0, c: 0 };
+        const tileSize = 2.5;
+        let offsetX = 0;
+        let offsetZ = 0;
+
+        // ==========================================
+        // 2. UI LOGIC (Tap to Code)
+        // ==========================================
+
+        function addCommand(dir, icon) {
+            if (isExecuting) return;
+
+            if (sequence.length < levels[currentLevelIndex].maxSteps) {
+                sequence.push({ dir, icon });
+                renderSequence();
+
+                // Visual pop effect on the slot
+                const slots = document.querySelectorAll('.slot');
+                gsap.fromTo(slots[sequence.length - 1],
+                    { scale: 0.5, rotation: -20 },
+                    { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2)" }
+                );
+            } else {
+                popComicText("FULL!", window.innerWidth / 2, window.innerHeight - 150);
+            }
+        }
+
+        function removeCommand(index) {
+            if (isExecuting || index >= sequence.length) return;
+            sequence.splice(index, 1);
+            renderSequence();
+        }
+
+        function clearSequence() {
+            if (isExecuting) return;
+            sequence = [];
+            renderSequence();
+        }
+
+        function renderSequence() {
+            const slots = document.querySelectorAll('.slot');
+            slots.forEach((slot, idx) => {
+                slot.classList.remove('filled', 'executing');
+                if (idx < sequence.length) {
+                    slot.innerHTML = `<span class="text-3xl filter drop-shadow-md text-white">${sequence[idx].icon}</span>`;
+                    slot.classList.add('filled');
+                } else {
+                    slot.innerHTML = '';
+                }
+            });
+        }
+
+        function popComicText(text, x, y) {
+            const actionEl = document.getElementById('action-text');
+            actionEl.innerText = text;
+            actionEl.style.left = `${x}px`;
+            actionEl.style.top = `${y}px`;
+
+            gsap.fromTo(actionEl,
+                { scale: 0, opacity: 1, rotation: () => Math.random() * 40 - 20 },
+                { scale: 1.5, opacity: 0, rotation: () => Math.random() * 40 - 20, duration: 0.8, ease: "power4.out" }
+            );
+        }
+
+        // ==========================================
+        // 3. THREE.JS SCENE SETUP & LEVEL LOADING
+        // ==========================================
+        let scene, camera, renderer, avatarGroup, keyMesh, mapGroup;
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const gameView = document.getElementById('game-view');
+            const W = gameView.clientWidth;
+            const H = gameView.clientHeight;
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x00A8E8, 0.02);
+
+            camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 1000);
+            camera.position.set(0, 12, 14);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(W, H);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            window.addEventListener('resize', () => {
+                const nW = gameView.clientWidth;
+                const nH = gameView.clientHeight;
+                camera.aspect = nW / nH;
+                camera.updateProjectionMatrix();
+                renderer.setSize(nW, nH);
+            });
+
+            // Lighting
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(5, 15, 5);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Create Avatar (Cute TV Robot) - Persists across levels
+            avatarGroup = new THREE.Group();
+
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0x1A1A1A, linewidth: 3 });
+            const bodyGeo = new THREE.BoxGeometry(1.2, 1.2, 1.2);
+            const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xFFD500 }));
+            body.castShadow = true;
+            body.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo), edgeMat));
+            avatarGroup.add(body);
+
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), new THREE.MeshBasicMaterial({ color: 0x1A1A1A }));
+            screen.position.set(0, 0.1, 0.61);
+            avatarGroup.add(screen);
+
+            const eyeGeo = new THREE.PlaneGeometry(0.2, 0.3);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00E676 });
+            const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.25, 0.1, 0.62);
+            const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.25, 0.1, 0.62);
+            avatarGroup.add(eyeL, eyeR);
+            avatarGroup.userData.eyes = [eyeL, eyeR];
+
+            const wheels = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.4), new THREE.MeshStandardMaterial({ color: 0x1A1A1A }));
+            wheels.rotation.z = Math.PI / 2;
+            wheels.position.y = -0.6;
+            avatarGroup.add(wheels);
+
+            scene.add(avatarGroup);
+
+            // Clouds (Background)
+            const cloudGeo = new THREE.SphereGeometry(1, 16, 16);
+            const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+            for (let i = 0; i < 15; i++) {
+                const cloud = new THREE.Group();
+                const b1 = new THREE.Mesh(cloudGeo, cloudMat);
+                const b2 = new THREE.Mesh(cloudGeo, cloudMat); b2.position.set(1, -0.2, 0.5); b2.scale.set(0.8, 0.8, 0.8);
+                const b3 = new THREE.Mesh(cloudGeo, cloudMat); b3.position.set(-1, -0.3, 0); b3.scale.set(0.7, 0.7, 0.7);
+                cloud.add(b1, b2, b3);
+
+                cloud.position.set(
+                    (Math.random() - 0.5) * 40,
+                    -5 - Math.random() * 5,
+                    (Math.random() - 0.5) * 30 - 5
+                );
+                cloud.userData.speed = 0.01 + Math.random() * 0.02;
+                scene.add(cloud);
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Animation Loop
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+
+                if (!isExecuting) {
+                    avatarGroup.position.y = 1.2 + Math.sin(t * 4) * 0.1;
+                }
+
+                if (keyMesh) {
+                    keyMesh.rotation.y = t * 2;
+                    keyMesh.position.y = 1.5 + Math.sin(t * 3) * 0.2;
+                }
+
+                scene.children.forEach(child => {
+                    if (child.userData.speed) {
+                        child.position.x += child.userData.speed;
+                        if (child.position.x > 25) child.position.x = -25;
+                    }
+                });
+
+                if (Math.random() > 0.99 && avatarGroup.userData.eyes) {
+                    avatarGroup.userData.eyes.forEach(e => e.scale.y = 0.1);
+                    setTimeout(() => {
+                        if (avatarGroup.userData.eyes) avatarGroup.userData.eyes.forEach(e => e.scale.y = 1);
+                    }, 100);
+                }
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function loadLevel(index) {
+            const level = levels[index];
+            sequence = []; // Clear code
+
+            // UI Updates
+            document.getElementById('level-title').innerHTML = level.title;
+            document.getElementById('teacher-subtext').innerHTML = level.hint;
+
+            // Build Sequence Bar UI
+            const container = document.getElementById('sequence-container');
+            container.innerHTML = '';
+            for (let i = 0; i < level.maxSteps; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slot.dataset.index = i;
+                slot.onclick = () => removeCommand(i);
+                container.appendChild(slot);
+            }
+
+            // Clean up old 3D Map
+            if (mapGroup) {
+                scene.remove(mapGroup);
+            }
+            mapGroup = new THREE.Group();
+            scene.add(mapGroup);
+            keyMesh = null; // Reset reference
+
+            const grid = level.grid;
+
+            // Center the map mathematically
+            offsetX = -(grid[0].length * tileSize) / 2 + (tileSize / 2);
+            offsetZ = -(grid.length * tileSize) / 2 + (tileSize / 2);
+
+            // Rebuild Map
+            const tileGeo = new THREE.BoxGeometry(tileSize * 0.9, 0.5, tileSize * 0.9);
+            const normalMat = new THREE.MeshStandardMaterial({ color: 0xFF007F, roughness: 0.2 });
+            const startMat = new THREE.MeshStandardMaterial({ color: 0x00A8E8, roughness: 0.2 });
+            const goalMat = new THREE.MeshStandardMaterial({ color: 0x00E676, roughness: 0.2 });
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0x1A1A1A, linewidth: 3 });
+
+            for (let r = 0; r < grid.length; r++) {
+                for (let c = 0; c < grid[r].length; c++) {
+                    const type = grid[r][c];
+                    if (type === 0) continue;
+
+                    const xPos = (c * tileSize) + offsetX;
+                    const zPos = (r * tileSize) + offsetZ;
+
+                    if (type === 2) startLogical = { r, c };
+
+                    let mat = normalMat;
+                    if (type === 2) mat = startMat;
+                    if (type === 3) mat = goalMat;
+
+                    const tile = new THREE.Mesh(tileGeo, mat);
+                    tile.position.set(xPos, 0, zPos);
+                    tile.castShadow = true; tile.receiveShadow = true;
+                    tile.add(new THREE.LineSegments(new THREE.EdgesGeometry(tileGeo), edgeMat));
+                    mapGroup.add(tile);
+
+                    if (type === 3) {
+                        keyMesh = new THREE.Group();
+                        const head = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.15, 8, 16), new THREE.MeshStandardMaterial({ color: 0xFFD500, metalness: 0.5 }));
+                        head.position.y = 0.6;
+                        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8), new THREE.MeshStandardMaterial({ color: 0xFFD500 }));
+                        const bit1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.1), new THREE.MeshStandardMaterial({ color: 0xFFD500 })); bit1.position.set(0.2, -0.2, 0);
+                        const bit2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.1), new THREE.MeshStandardMaterial({ color: 0xFFD500 })); bit2.position.set(0.2, -0.4, 0);
+
+                        keyMesh.add(head, body, bit1, bit2);
+                        keyMesh.position.set(xPos, 1.5, zPos);
+                        keyMesh.castShadow = true;
+
+                        keyMesh.children.forEach(child => {
+                            child.add(new THREE.LineSegments(new THREE.EdgesGeometry(child.geometry), edgeMat));
+                        });
+                        mapGroup.add(keyMesh);
+                    }
+                }
+            }
+
+            resetAvatarPosition();
+        }
+
+        function resetAvatarPosition() {
+            avatarLogical = { r: startLogical.r, c: startLogical.c };
+            const x = (avatarLogical.c * tileSize) + offsetX;
+            const z = (avatarLogical.r * tileSize) + offsetZ;
+
+            gsap.killTweensOf(avatarGroup.position);
+            gsap.killTweensOf(avatarGroup.rotation);
+
+            avatarGroup.position.set(x, 1.2, z);
+            avatarGroup.rotation.set(0, 0, 0);
+
+            if (avatarGroup.userData.eyes) {
+                avatarGroup.userData.eyes.forEach(e => e.material.color.setHex(0x00E676));
+            }
+        }
+
+        // ==========================================
+        // 4. EXECUTION ENGINE (Step-by-Step Logic)
+        // ==========================================
+        async function executeSequence() {
+            if (sequence.length === 0 || isExecuting) return;
+
+            isExecuting = true;
+            document.getElementById('play-btn').disabled = true;
+
+            resetAvatarPosition();
+            const currentGrid = levels[currentLevelIndex].grid;
+            const slots = document.querySelectorAll('.slot');
+
+            for (let i = 0; i < sequence.length; i++) {
+                const cmd = sequence[i];
+                const slotEl = slots[i];
+                slotEl.classList.add('executing');
+
+                let nextR = avatarLogical.r;
+                let nextC = avatarLogical.c;
+                let targetRotationY = 0;
+
+                if (cmd.dir === 'UP') { nextR -= 1; targetRotationY = Math.PI; }
+                else if (cmd.dir === 'DOWN') { nextR += 1; targetRotationY = 0; }
+                else if (cmd.dir === 'LEFT') { nextC -= 1; targetRotationY = -Math.PI / 2; }
+                else if (cmd.dir === 'RIGHT') { nextC += 1; targetRotationY = Math.PI / 2; }
+
+                await gsap.to(avatarGroup.rotation, { y: targetRotationY, duration: 0.2 });
+
+                let isSafe = false;
+                let isGoal = false;
+                if (nextR >= 0 && nextR < currentGrid.length && nextC >= 0 && nextC < currentGrid[0].length) {
+                    const tileType = currentGrid[nextR][nextC];
+                    if (tileType !== 0) isSafe = true;
+                    if (tileType === 3) isGoal = true;
+                }
+
+                const targetX = (nextC * tileSize) + offsetX;
+                const targetZ = (nextR * tileSize) + offsetZ;
+
+                if (isSafe) {
+                    const tl = gsap.timeline();
+                    tl.to(avatarGroup.position, { x: targetX, z: targetZ, duration: 0.4, ease: "power1.inOut" }, 0);
+                    tl.to(avatarGroup.position, { y: 2.5, duration: 0.2, yoyo: true, repeat: 1, ease: "sine.out" }, 0);
+
+                    await tl;
+                    avatarLogical = { r: nextR, c: nextC };
+
+                    if (isGoal) {
+                        slotEl.classList.remove('executing');
+                        handleWin();
+                        return;
+                    }
+                } else {
+                    avatarGroup.userData.eyes.forEach(e => e.material.color.setHex(0xFF007F));
+
+                    const tl = gsap.timeline();
+                    tl.to(avatarGroup.position, { x: targetX, z: targetZ, duration: 0.3, ease: "linear" }, 0);
+                    tl.to(avatarGroup.position, { y: 2, duration: 0.15, ease: "sine.out" }, 0);
+                    tl.to(avatarGroup.position, { y: -10, duration: 0.5, ease: "power2.in" });
+                    tl.to(avatarGroup.rotation, { x: Math.PI * 2, z: Math.PI * 2, duration: 0.5 }, "-=0.5");
+
+                    popComicText("YIKES!", window.innerWidth / 2, window.innerHeight / 2);
+
+                    await tl;
+
+                    document.getElementById('teacher-subtext').innerHTML = `<span class="text-red-500 font-bold">Oops! You fell! Check your code and try again.</span>`;
+                    resetAvatarPosition();
+                    break;
+                }
+
+                slotEl.classList.remove('executing');
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            if (currentGrid[avatarLogical.r][avatarLogical.c] !== 3) {
+                if (document.getElementById('teacher-subtext').innerText.indexOf("fell") === -1) {
+                    document.getElementById('teacher-subtext').innerHTML = `<span class="text-orange-500 font-bold">Hmm, didn't reach the key. Check your sequence!</span>`;
+                }
+            }
+
+            isExecuting = false;
+            document.getElementById('play-btn').disabled = false;
+            document.querySelectorAll('.slot').forEach(s => s.classList.remove('executing'));
+        }
+
+        // ==========================================
+        // 5. WIN STATE & PROGRESSION
+        // ==========================================
+        function handleWin() {
+            if (keyMesh) {
+                gsap.to(keyMesh.scale, { x: 0, y: 0, z: 0, duration: 0.3, ease: "back.in(2)" });
+            }
+
+            gsap.to(avatarGroup.position, { y: 3, duration: 0.4, yoyo: true, repeat: -1 });
+            gsap.to(avatarGroup.rotation, { y: "+=6.28", duration: 0.8, repeat: -1, ease: "linear" });
+
+            popComicText("GOT IT!", window.innerWidth / 2, window.innerHeight / 2 - 100);
+
+            const explosionContainer = document.createElement('div');
+            explosionContainer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:200;';
+            document.body.appendChild(explosionContainer);
+
+            const colors = ['#FFD500', '#00A8E8', '#FF007F', '#00E676'];
+            for (let i = 0; i < 80; i++) {
+                let p = document.createElement('div');
+                p.style.cssText = `position:absolute;width:14px;height:14px;border:2px solid #1A1A1A;left:50%;top:50%;`;
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                explosionContainer.appendChild(p);
+            }
+
+            anime({
+                targets: explosionContainer.children,
+                translateX: () => anime.random(-800, 800),
+                translateY: () => anime.random(-800, 800),
+                rotate: () => anime.random(-720, 720),
+                scale: [0, anime.random(1, 2)],
+                opacity: [1, 0],
+                duration: () => anime.random(2000, 3500),
+                easing: 'easeOutExpo',
+                complete: () => explosionContainer.remove()
+            });
+
+            // Show level modal after 800ms
+            setTimeout(() => {
+                const modal = document.getElementById('success-modal');
+                const btn = document.getElementById('modal-action-btn');
+
+                if (currentLevelIndex < levels.length - 1) {
+                    // More levels to go — show Next Level button
+                    document.getElementById('success-subtext').innerText = "Great job! Ready for the next one?";
+                    btn.innerText = "NEXT LEVEL ➡️";
+                    btn.onclick = () => {
+                        modal.style.display = 'none';
+                        isExecuting = false;
+                        document.getElementById('play-btn').disabled = false;
+                        currentLevelIndex++;
+                        loadLevel(currentLevelIndex);
+                    };
+                    modal.style.display = 'flex';
+                    gsap.fromTo("#success-card",
+                        { scale: 0, rotation: 10 },
+                        { scale: 1, rotation: -2, duration: 0.8, ease: "elastic.out(1, 0.5)" });
+                } else {
+                    // ALL LEVELS DONE — show final card, then AUTO-ADVANCE
+                    document.getElementById('success-subtext').innerText = "All mazes solved! Amazing coder! 🚀";
+                    btn.innerText = "NEXT WORLD ➡️";
+                    modal.style.display = 'flex';
+                    gsap.fromTo("#success-card",
+                        { scale: 0, rotation: 10 },
+                        { scale: 1, rotation: -2, duration: 0.8, ease: "elastic.out(1, 0.5)" });
+
+                    // Auto-advance and button both work
+                    const goNext = () => {
+                        if (window.parent && window.parent.nextSlide) {
+                            window.parent.nextSlide();
+                        } else {
+                            location.reload();
+                        }
+                    };
+                    btn.onclick = goNext;
+                    setTimeout(goNext, 3000); // auto-advance after 3s
+                }
+            }, 800);
+        }
+
+        // INIT
+        window.onload = () => {
+            initThreeJS();
+            loadLevel(currentLevelIndex);
+            // Start soothing audio on first user interaction
+            document.addEventListener('pointerdown', () => initAudio(), { once: true });
+        };
+
+    </script>
+</body>
+
+</html>

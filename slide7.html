@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse: The Victory Dance</title>
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Three.js for the 3D Environment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: url('./assets/The Victory Dance.png') center/cover no-repeat;
+            touch-action: none;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Banner & Speech Bubbles */
+        .stage-banner {
+            background: linear-gradient(90deg, #FF007F, #B026FF);
+            border: 6px solid #FFF;
+            border-radius: 20px;
+            box-shadow: 0 0 30px #FF007F, inset 0 0 15px rgba(255, 255, 255, 0.5);
+            transform: rotate(-2deg);
+            animation: floatBanner 3s ease-in-out infinite;
+        }
+
+        @keyframes floatBanner {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(-2deg);
+            }
+
+            50% {
+                transform: translateY(-10px) rotate(1deg);
+            }
+        }
+
+        .comic-shadow {
+            box-shadow: 6px 6px 0px 0px #1A1A1A;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .comic-shadow:active {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0px 0px #1A1A1A;
+        }
+
+        .speech-bubble {
+            background: rgba(255, 255, 255, 0.95);
+            border: 4px solid #1A1A1A;
+            border-radius: 24px;
+            position: relative;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 15px 15px 0 15px;
+            border-style: solid;
+            border-color: #1A1A1A transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0 10px;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+            z-index: 1;
+        }
+
+        /* Sound Toggle */
+        #sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #1A1A1A;
+            border: 4px solid #1A1A1A;
+        }
+
+        /* Memory Orbs Panel */
+        .orb-panel {
+            background: rgba(11, 12, 16, 0.8);
+            border: 4px solid #00F0FF;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .memory-orb {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            font-family: 'Bangers', cursive;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            color: #FFF;
+            border: 3px solid #FFF;
+            border-radius: 50px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .memory-orb::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .memory-orb:hover::before {
+            left: 100%;
+        }
+
+        .memory-orb:active {
+            transform: scale(0.95);
+        }
+
+        .orb-1 {
+            background: radial-gradient(circle at 30% 30%, #FF007F, #99004d);
+            box-shadow: 0 0 15px #FF007F;
+        }
+
+        .orb-2 {
+            background: radial-gradient(circle at 30% 30%, #FFE600, #b3a100);
+            box-shadow: 0 0 15px #FFE600;
+            color: #1A1A1A !important;
+        }
+
+        .orb-3 {
+            background: radial-gradient(circle at 30% 30%, #39FF14, #1d800a);
+            box-shadow: 0 0 15px #39FF14;
+            color: #1A1A1A !important;
+        }
+
+        /* Sequence Bar */
+        .control-panel {
+
+
+            box-shadow: 0 -15px 40px rgba(0, 0, 0, 0.8);
+            position: relative;
+        }
+
+        .control-panel::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 0;
+            right: 0;
+            height: 12px;
+            z-index: 1;
+        }
+
+        #sequence-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            min-height: 100px;
+            background: #F8FAFC;
+            border: 6px dashed #00F0FF;
+            border-radius: 16px;
+            padding: 15px;
+        }
+
+        .seq-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid #1A1A1A;
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .seq-block:hover {
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .seq-block.executing {
+            transform: scale(1.3) translateY(-10px);
+            z-index: 20;
+            box-shadow: 0 0 30px #FFF;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .play-btn {
+            background: #FF007F;
+            color: white;
+            font-family: 'Bangers', cursive;
+            font-size: 2.5rem;
+            width: 100%;
+            height: 100%;
+            border: 6px solid #1A1A1A;
+            border-radius: 20px;
+            box-shadow: 0 8px 0px #99004d, 0 8px 0 6px #1A1A1A;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .play-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0px 0px #99004d, 0 0px 0 6px #1A1A1A;
+        }
+
+        .play-btn:disabled {
+            background: #666;
+            box-shadow: 0 8px 0px #333, 0 8px 0 6px #1A1A1A;
+            cursor: not-allowed;
+            color: #aaa;
+            transform: none;
+        }
+
+        /* Effects Overlay */
+        #laser-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle, transparent 10%, rgba(0, 240, 255, 0.2) 100%);
+            mix-blend-mode: screen;
+            transition: opacity 0.5s;
+        }
+
+        /* Feedback Modal */
+        .feedback-btn {
+            font-family: 'Bangers', cursive;
+            border: 4px solid #1A1A1A;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-no {
+            background: #9CA3AF;
+            color: white;
+            font-size: 1.5rem;
+            padding: 10px 20px;
+            box-shadow: 4px 4px 0 #4B5563;
+        }
+
+        .btn-yes {
+            background: #00F0FF;
+            color: #1A1A1A;
+            font-size: 2rem;
+            padding: 15px 30px;
+            box-shadow: 6px 6px 0 #008f99;
+        }
+
+        .btn-big-yes {
+            background: #39FF14;
+            color: #1A1A1A;
+            font-size: 3.5rem;
+            padding: 20px 40px;
+            box-shadow: 8px 8px 0 #1d800a, 0 0 30px #39FF14;
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        .feedback-btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: none !important;
+        }
+
+        @keyframes pulseGlow {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 8px 8px 0 #1d800a, 0 0 30px #39FF14;
+            }
+
+            50% {
+                transform: scale(1.05);
+                box-shadow: 8px 8px 0 #1d800a, 0 0 60px #39FF14;
+            }
+        }
+
+        #finale-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-family: 'Bangers', cursive;
+            font-size: 10vw;
+            color: #FFE600;
+            text-shadow: 0 0 20px #FF007F, 0 0 40px #FF007F, 4px 4px 0 #1A1A1A;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 3D Canvas & Overlays -->
+    <div id="canvas-container"></div>
+    <div id="laser-overlay"></div>
+    <div id="finale-text">THANK YOU!</div>
+
+    <!-- UI LAYER -->
+    <div id="ui-layer" class="pb-0">
+        <button id="sound-toggle" class="interactive hover:scale-110 transition-transform bg-white w-12 h-12 rounded-full flex items-center justify-center comic-border comic-shadow" onclick="toggleMute()">
+            <img id="sound-icon" src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b5/512.gif" class="w-8 h-8 object-contain">
+        </button>
+
+        <!-- Top Section: Banner & Dialogue -->
+        <div class="w-full flex flex-col items-center pt-6 px-4 z-20">
+            <div class="stage-banner px-8 py-2 mb-4 flex items-center justify-center gap-3">
+                <h1 class="font-bangers text-4xl md:text-6xl text-white tracking-widest drop-shadow-md">FINAL TAKE</h1>
+                <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3ac/512.gif" class="w-12 h-12 object-contain">
+            </div>
+            <div class="speech-bubble p-4 max-w-2xl text-center comic-shadow" id="dialogue-box">
+                <h2 class="font-bold text-xl md:text-2xl text-gray-800 leading-tight">
+                    What did we accomplish today? <br>
+                    <span class="text-neon-pink font-bangers text-2xl tracking-wide">Add your memory orbs to build a
+                        Victory Dance!</span>
+                </h2>
+            </div>
+        </div>
+
+        <!-- Middle Section: Orbs Palette (Left aligned on desktop) -->
+        <div class="w-full flex-1 flex flex-col justify-center px-4 md:px-10 interactive z-20 mt-4 md:mt-0"
+            id="orb-container">
+            <div class="orb-panel p-4 md:p-6 w-full max-w-md">
+                <h3 class="font-bangers text-neon-blue text-2xl mb-4 text-center tracking-wider drop-shadow-md">WE
+                    LEARNED TO...</h3>
+                <div class="flex flex-col gap-4">
+                    <!-- Orbs -->
+                    <button class="memory-orb orb-1 comic-shadow relative" onclick="addOrb('MAZE', '<img src=\'https://fonts.gstatic.com/s/e/notoemoji/latest/1f9e9/512.gif\' class=\'w-10 h-10 object-contain\'>', 'orb-1')">
+                        <span class="bg-white rounded-full p-2 text-comic-dark border-2 border-black inline-flex items-center justify-center min-w-[50px] min-h-[50px]">
+                            <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f9e9/512.gif" class="w-8 h-8 object-contain">
+                        </span>
+                        <span class="text-left leading-tight">Play maze puzzles!</span>
+                    </button>
+                    <button class="memory-orb orb-2 comic-shadow relative" onclick="addOrb('DIR', '<img src=\'https://fonts.gstatic.com/s/e/notoemoji/latest/1f9ed/512.gif\' class=\'w-10 h-10 object-contain\'>', 'orb-2')">
+                        <span class="bg-white rounded-full p-2 text-comic-dark border-2 border-black inline-flex items-center justify-center min-w-[50px] min-h-[50px]">
+                            <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f9ed/512.gif" class="w-8 h-8 object-contain">
+                        </span>
+                        <span class="text-left leading-tight">Understand directions!</span>
+                    </button>
+                    <button class="memory-orb orb-3 comic-shadow relative" onclick="addOrb('SOLVE', '<img src=\'https://fonts.gstatic.com/s/e/notoemoji/latest/1f3c6/512.gif\' class=\'w-10 h-10 object-contain\'>', 'orb-3')">
+                        <span class="bg-white rounded-full p-2 text-comic-dark border-2 border-black inline-flex items-center justify-center min-w-[50px] min-h-[50px]">
+                            <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3c6/512.gif" class="w-8 h-8 object-contain">
+                        </span>
+                        <span class="text-left leading-tight">Solve puzzles with code!</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Coding Panel -->
+        <div class="control-panel w-full pt-8 pb-10 px-4 md:px-8 interactive z-20" id="bottom-panel">
+            <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-stretch justify-between gap-6">
+
+                <!-- Sequence Bar -->
+                <div class="flex-1 flex flex-col">
+                    <div class="flex justify-between w-full mb-3 px-2 items-end">
+                        <p class="font-bangers text-3xl text-neon-purple tracking-widest drop-shadow-sm"
+                            style="-webkit-text-stroke: 1px black;">DANCE SEQUENCE</p>
+                        <button
+                            class="text-sm font-bold text-white bg-red-500 hover:bg-red-600 px-3 py-1 rounded-lg border-2 border-1A1A1A comic-shadow"
+                            onclick="clearSequence()">CLEAR</button>
+                    </div>
+
+                    <div id="sequence-container">
+                        <p class="text-gray-400 font-bold text-xl w-full text-center" id="empty-prompt">Tap the Memory
+                            Orbs to build the dance!</p>
+                    </div>
+                </div>
+
+                <!-- Execution Action -->
+                <div class="flex flex-col justify-center items-center min-w-[200px]">
+                    <p class="font-bangers text-lg text-gray-600 mb-2" id="req-text">REQUIREMENT: <span
+                            class="text-red-500">0/3</span></p>
+                    <button class="play-btn" id="play-btn" onclick="executeDance()" disabled>DANCE!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal"
+        class="absolute inset-0 bg-black bg-opacity-90 z-50 hidden flex-col items-center justify-center p-4 interactive">
+        <div class="text-center max-w-4xl" id="feedback-content">
+            <h1 class="font-bangers text-5xl md:text-7xl text-white mb-12 drop-shadow-lg"
+                style="-webkit-text-stroke: 2px #FF007F;">DID WE ENJOY TODAY'S SESSION?</h1>
+
+            <div class="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12">
+                <button class="feedback-btn btn-no" onclick="triggerFinale()">Not really...</button>
+                <button class="feedback-btn btn-yes" onclick="triggerFinale()">Yess!</button>
+                <button class="feedback-btn btn-big-yes flex items-center justify-center gap-4" onclick="triggerFinale()">A BIG Yess! <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f929/512.gif" class="w-16 h-16 object-contain"></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. AUDIO SYNTHESIZER (Dance Beat & Fireworks)
+        // ==========================================
+        let audioCtx;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleMute() {
+            if (!audioCtx) initAudio();
+            isMuted = !isMuted;
+            const soundIcon = document.getElementById('sound-icon');
+            if (isMuted) {
+                soundIcon.src = "";
+                soundIcon.alt = "🔇";
+            } else {
+                soundIcon.src = "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b5/512.gif";
+                soundIcon.alt = "Music";
+            }
+        }
+
+        // Simple Drum Machine
+        function playKick(time) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(150, time);
+            osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+            gain.gain.setValueAtTime(0.5, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(time); osc.stop(time + 0.5);
+        }
+
+        function playHiHat(time) {
+            if (isMuted || !audioCtx) return;
+            const bufferSize = audioCtx.sampleRate * 0.1;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; // White noise
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass'; filter.frequency.value = 5000;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.3, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+
+            noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+            noise.start(time);
+        }
+
+        let beatInterval;
+        function startBeat() {
+            if (beatInterval) clearInterval(beatInterval);
+            let step = 0;
+            beatInterval = setInterval(() => {
+                const t = audioCtx.currentTime;
+                if (step % 4 === 0 || step % 4 === 2) playKick(t);
+                if (step % 4 === 1 || step % 4 === 3) playHiHat(t);
+                step++;
+            }, 300); // ~100 BPM
+        }
+        function stopBeat() { clearInterval(beatInterval); }
+
+        function playFireworkSound() {
+            if (isMuted || !audioCtx) return;
+            const t = audioCtx.currentTime;
+
+            // Pop
+            const osc = audioCtx.createOscillator(); const gain1 = audioCtx.createGain();
+            osc.type = 'square'; osc.frequency.setValueAtTime(300, t); osc.frequency.exponentialRampToValueAtTime(50, t + 0.2);
+            gain1.gain.setValueAtTime(0.2, t); gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+            osc.connect(gain1); gain1.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.2);
+
+            // Crackle (Noise)
+            const bufferSize = audioCtx.sampleRate * 0.8;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(3000, t); filter.frequency.exponentialRampToValueAtTime(100, t + 0.8);
+            const gain2 = audioCtx.createGain(); gain2.gain.setValueAtTime(0.3, t + 0.1); gain2.gain.exponentialRampToValueAtTime(0.01, t + 0.8);
+            noise.connect(filter); filter.connect(gain2); gain2.connect(audioCtx.destination);
+            noise.start(t);
+        }
+
+        function playTap() {
+            if (isMuted) return;
+            if (!audioCtx) initAudio();
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+
+
+        // ==========================================
+        // 1. GAME LOGIC (Sequencing)
+        // ==========================================
+        let sequence = [];
+        let isExecuting = false;
+        const TARGET = 3;
+
+        function addOrb(type, icon, styleClass) {
+            if (isExecuting || sequence.length >= TARGET) return;
+            playTap();
+            sequence.push({ type, icon, styleClass });
+
+            // Hide the orb visually so they know they used it
+            const btn = document.querySelector(`.${styleClass}`);
+            gsap.to(btn, { scale: 0, opacity: 0, duration: 0.3 });
+
+            renderSequence();
+        }
+
+        function clearSequence() {
+            if (isExecuting) return;
+            playTap();
+            sequence = [];
+            // Show all orbs again
+            gsap.to(".memory-orb", { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.5)" });
+            renderSequence();
+        }
+
+        function renderSequence() {
+            const container = document.getElementById('sequence-container');
+            const emptyPrompt = document.getElementById('empty-prompt');
+            const reqText = document.getElementById('req-text');
+            const playBtn = document.getElementById('play-btn');
+
+            Array.from(container.children).forEach(child => { if (child.id !== 'empty-prompt') child.remove(); });
+
+            if (sequence.length === 0) {
+                emptyPrompt.style.display = 'block';
+            } else {
+                emptyPrompt.style.display = 'none';
+
+                sequence.forEach((cmd, idx) => {
+                    const block = document.createElement('div');
+                    block.className = `seq-block ${cmd.styleClass}`; // Reuse orb styles
+                    block.innerHTML = `<span class="bg-white rounded-full w-12 h-12 flex items-center justify-center border-2 border-black drop-shadow-md text-3xl">${cmd.icon}</span>`;
+                    container.appendChild(block);
+                });
+            }
+
+            reqText.innerHTML = `REQUIREMENT: <span class="${sequence.length === TARGET ? 'text-neon-green' : 'text-red-500'} font-bold">${sequence.length}/${TARGET}</span>`;
+            playBtn.disabled = sequence.length !== TARGET;
+        }
+
+        // ==========================================
+        // 2. THREE.JS CONCERT STAGE
+        // ==========================================
+        let scene, camera, renderer, robotGroup;
+        let spotlights = [], lasers = [];
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x110033, 0.02);
+
+            camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 10, 25);
+            camera.lookAt(0, 3, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Stage Setup
+            scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+
+            // Glowing Stage Platform
+            const stageGeo = new THREE.CylinderGeometry(8, 9, 1, 32);
+            const stageMat = new THREE.MeshStandardMaterial({ color: 0x1A4B8F, roughness: 0.2, metalness: 0.8 });
+            const stage = new THREE.Mesh(stageGeo, stageMat);
+            stage.receiveShadow = true;
+            scene.add(stage);
+
+            const rimGeo = new THREE.TorusGeometry(8, 0.2, 16, 64);
+            const rimMat = new THREE.MeshBasicMaterial({ color: 0x00F0FF }); // Neon Blue rim
+            const rim = new THREE.Mesh(rimGeo, rimMat);
+            rim.rotation.x = Math.PI / 2; rim.position.y = 0.5;
+            scene.add(rim);
+
+            // Back Wall Grid
+            const gridHelper = new THREE.GridHelper(50, 50, 0xFF007F, 0x111111);
+            gridHelper.position.set(0, 10, -10);
+            gridHelper.rotation.x = Math.PI / 2;
+            scene.add(gridHelper);
+
+            // Spotlights (Concert Vibe)
+            const spotColors = [0xFF007F, 0x39FF14, 0x00F0FF];
+            spotColors.forEach((color, i) => {
+                const spot = new THREE.SpotLight(color, 2);
+                spot.position.set((i - 1) * 10, 20, 5);
+                spot.angle = Math.PI / 6; spot.penumbra = 0.8;
+                spot.target.position.set(0, 0, 0);
+                spot.castShadow = true;
+                scene.add(spot); scene.add(spot.target);
+                spotlights.push(spot);
+            });
+
+            // Robot Avatar (reused and upgraded for dancing)
+            robotGroup = new THREE.Group();
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0x1A1A1A, linewidth: 2 }); // Comic bold outlines
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0xFFD500, metalness: 0.8 }));
+            body.castShadow = true; body.add(new THREE.LineSegments(new THREE.EdgesGeometry(body.geometry), edgeMat));
+            robotGroup.add(body);
+
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.8), new THREE.MeshBasicMaterial({ color: 0x00F0FF }));
+            screen.position.set(0, 0.1, 0.76); robotGroup.add(screen);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1A1A1A });
+            const eyeL = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4), eyeMat); eyeL.position.set(-0.3, 0.1, 0.77);
+            const eyeR = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4), eyeMat); eyeR.position.set(0.3, 0.1, 0.77);
+            robotGroup.add(eyeL, eyeR); robotGroup.userData.eyes = [eyeL, eyeR];
+
+            // Add Arms
+            robotGroup.userData.armL = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5), new THREE.MeshStandardMaterial({ color: 0xFF007F }));
+            robotGroup.userData.armL.position.set(-1.2, 0, 0);
+            robotGroup.add(robotGroup.userData.armL);
+
+            robotGroup.userData.armR = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.5), new THREE.MeshStandardMaterial({ color: 0xFF007F }));
+            robotGroup.userData.armR.position.set(1.2, 0, 0);
+            robotGroup.add(robotGroup.userData.armR);
+
+            robotGroup.position.y = 1.25; // Stand on stage
+            scene.add(robotGroup);
+
+            window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+
+                // Idle bounce
+                if (!isExecuting) {
+                    robotGroup.position.y = 1.25 + Math.sin(t * 3) * 0.1;
+                    robotGroup.userData.armL.rotation.z = 0.2 + Math.sin(t * 2) * 0.1;
+                    robotGroup.userData.armR.rotation.z = -0.2 - Math.sin(t * 2) * 0.1;
+                }
+
+                // Move spotlights slightly
+                spotlights.forEach((spot, i) => {
+                    spot.target.position.x = Math.sin(t + i) * 3;
+                    spot.target.position.z = Math.cos(t + i) * 3;
+                });
+
+                // Blink
+                if (Math.random() > 0.98) {
+                    eyeL.scale.y = 0.1; eyeR.scale.y = 0.1;
+                    setTimeout(() => { eyeL.scale.y = 1; eyeR.scale.y = 1; }, 100);
+                }
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // ==========================================
+        // 3. EXECUTION & DANCE ROUTINE
+        // ==========================================
+        async function executeDance() {
+            if (sequence.length !== TARGET || isExecuting) return;
+            isExecuting = true;
+
+            // UI Hide
+            gsap.to("#orb-container", { x: -500, opacity: 0, duration: 0.5 });
+            gsap.to("#bottom-panel", { y: 300, opacity: 0, duration: 0.5 });
+            gsap.to("#dialogue-box", { opacity: 0, duration: 0.5 });
+            document.getElementById('laser-overlay').style.opacity = '1';
+
+            // Start Audio
+            startBeat();
+
+            // Camera swoops in for concert view
+            gsap.to(camera.position, { y: 5, z: 12, duration: 2, ease: "power2.inOut" });
+
+            const domBlocks = document.querySelectorAll('.seq-block');
+
+            // Perform each move based on Orb Type
+            for (let i = 0; i < sequence.length; i++) {
+                const cmd = sequence[i];
+                // Instead of showing the block, we just do the dance
+                // Change screen color based on orb
+                const screenColor = cmd.type === 'MAZE' ? 0xFF007F : (cmd.type === 'DIR' ? 0xFFE600 : 0x39FF14);
+                robotGroup.children[1].material.color.setHex(screenColor);
+
+                await playDanceMove(cmd.type);
+            }
+
+            // End of Dance
+            stopBeat();
+            document.getElementById('laser-overlay').style.opacity = '0';
+
+            // Reset Robot
+            gsap.to(robotGroup.position, { x: 0, y: 1.25, duration: 0.5 });
+            gsap.to(robotGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.5 });
+            robotGroup.children[1].material.color.setHex(0x00F0FF); // Reset screen
+
+            // Trigger Feedback Phase
+            setTimeout(showFeedbackPhase, 1000);
+        }
+
+        function playDanceMove(type) {
+            return new Promise((resolve) => {
+                const tl = gsap.timeline({ onComplete: resolve });
+
+                if (type === 'MAZE') {
+                    // The "Maze Runner" Move: Side to side slide and spin
+                    tl.to(robotGroup.position, { x: -3, duration: 0.4, ease: "power1.inOut" }, 0);
+                    tl.to(robotGroup.rotation, { y: Math.PI, duration: 0.4 }, 0);
+                    tl.to(robotGroup.userData.armL.rotation, { x: Math.PI / 2, duration: 0.2, yoyo: true, repeat: 3 }, 0);
+
+                    tl.to(robotGroup.position, { x: 3, duration: 0.8, ease: "power1.inOut" }, 0.4);
+                    tl.to(robotGroup.rotation, { y: -Math.PI, duration: 0.8 }, 0.4);
+                    tl.to(robotGroup.userData.armR.rotation, { x: Math.PI / 2, duration: 0.2, yoyo: true, repeat: 3 }, 0.4);
+
+                    tl.to(robotGroup.position, { x: 0, duration: 0.4 }, 1.2);
+                    tl.to(robotGroup.rotation, { y: 0, duration: 0.4 }, 1.2);
+
+                } else if (type === 'DIR') {
+                    // The "Compass Point" Move: Pointing all 4 directions quickly
+                    // Up
+                    tl.to(robotGroup.position, { y: 3, duration: 0.2 }, 0);
+                    tl.to(robotGroup.userData.armL.rotation, { z: -Math.PI, duration: 0.2 }, 0);
+                    tl.to(robotGroup.userData.armR.rotation, { z: Math.PI, duration: 0.2 }, 0);
+                    // Right
+                    tl.to(robotGroup.position, { y: 1.25, duration: 0.2 }, 0.2);
+                    tl.to(robotGroup.userData.armR.rotation, { z: Math.PI / 2, duration: 0.2 }, 0.2);
+                    // Down
+                    tl.to(robotGroup.position, { y: 0.5, duration: 0.2 }, 0.4);
+                    tl.to(robotGroup.userData.armL.rotation, { z: 0, duration: 0.2 }, 0.4);
+                    tl.to(robotGroup.userData.armR.rotation, { z: 0, duration: 0.2 }, 0.4);
+                    // Left
+                    tl.to(robotGroup.position, { y: 1.25, duration: 0.2 }, 0.6);
+                    tl.to(robotGroup.userData.armL.rotation, { z: -Math.PI / 2, duration: 0.2 }, 0.6);
+                    // Spin to finish
+                    tl.to(robotGroup.rotation, { y: Math.PI * 2, duration: 0.5 }, 0.8);
+                    tl.to(robotGroup.userData.armL.rotation, { z: 0.2, duration: 0.2 }, 0.8);
+
+                } else if (type === 'SOLVE') {
+                    // The "Victory Jump" Move
+                    tl.to(robotGroup.position, { y: 5, duration: 0.5, ease: "power2.out" }, 0);
+                    tl.to(robotGroup.rotation, { x: Math.PI * 2, duration: 0.8 }, 0);
+                    tl.to(robotGroup.userData.armL.rotation, { z: -Math.PI / 1.5, duration: 0.5 }, 0);
+                    tl.to(robotGroup.userData.armR.rotation, { z: Math.PI / 1.5, duration: 0.5 }, 0);
+
+                    tl.to(robotGroup.position, { y: 1.25, duration: 0.3, ease: "bounce.out" }, 0.8);
+                    tl.to(robotGroup.userData.armL.rotation, { z: 0.2, duration: 0.2 }, 0.8);
+                    tl.to(robotGroup.userData.armR.rotation, { z: -0.2, duration: 0.2 }, 0.8);
+
+                    // Shake body
+                    tl.to(robotGroup.rotation, { z: 0.2, duration: 0.1, yoyo: true, repeat: 5 }, 1.1);
+                    tl.to(robotGroup.rotation, { z: 0, duration: 0.1 }, 1.6);
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. FEEDBACK & FINALE
+        // ==========================================
+        function showFeedbackPhase() {
+            const modal = document.getElementById('feedback-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+
+            // Pop the content
+            gsap.fromTo("#feedback-content",
+                { scale: 0, y: 100 },
+                { scale: 1, y: 0, duration: 0.8, ease: "back.out(1.5)" }
+            );
+        }
+
+        function triggerFinale() {
+            // Hide feedback modal immediately
+            gsap.to("#feedback-modal", {
+                opacity: 0, duration: 0.3, onComplete: () => {
+                    document.getElementById('feedback-modal').classList.add('hidden');
+                }
+            });
+
+            // 1. Show Giant "THANK YOU" Text
+            const textEl = document.getElementById('finale-text');
+            gsap.to(textEl, { opacity: 1, scale: 1, duration: 1.5, ease: "elastic.out(1, 0.3)" });
+
+            // 2. Camera pans up
+            gsap.to(camera.position, { y: 15, z: 20, duration: 2, ease: "power2.out" });
+            gsap.to(camera.rotation, { x: 0.2, duration: 2 }); // look slightly down
+
+            // 3. Constant Fireworks via Anime.js & Audio
+            setInterval(() => {
+                launchFirework();
+            }, 800); // Launch a firework every 800ms
+
+            // Immediate first firework
+            launchFirework();
+        }
+
+        function launchFirework() {
+            playFireworkSound();
+
+            const fw = document.createElement('div');
+            fw.style.position = 'absolute';
+            fw.style.zIndex = '50';
+
+            // Random position on screen
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight;
+            const targetX = Math.random() * window.innerWidth;
+            const targetY = Math.random() * (window.innerHeight / 2); // Top half of screen
+
+            fw.style.left = `${startX}px`;
+            fw.style.top = `${startY}px`;
+            document.body.appendChild(fw);
+
+            const colors = ['#FF007F', '#00F0FF', '#39FF14', '#FFE600', '#B026FF'];
+            const fColor = colors[Math.floor(Math.random() * colors.length)];
+
+            // Shoot up
+            anime({
+                targets: fw,
+                left: targetX,
+                top: targetY,
+                duration: 600,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    // Explode
+                    fw.remove();
+                    createBurst(targetX, targetY, fColor);
+                }
+            });
+        }
+
+        function createBurst(x, y, color) {
+            const burstContainer = document.createElement('div');
+            burstContainer.style.position = 'absolute';
+            burstContainer.style.left = `${x}px`;
+            burstContainer.style.top = `${y}px`;
+            burstContainer.style.zIndex = '40';
+            document.body.appendChild(burstContainer);
+
+            for (let i = 0; i < 40; i++) {
+                let p = document.createElement('div');
+                p.style.width = '6px'; p.style.height = '6px';
+                p.style.position = 'absolute';
+                p.style.backgroundColor = color;
+                p.style.borderRadius = '50%';
+                p.style.boxShadow = `0 0 10px ${color}`;
+                burstContainer.appendChild(p);
+            }
+
+            anime({
+                targets: burstContainer.children,
+                translateX: () => anime.random(-150, 150),
+                translateY: () => anime.random(-150, 150),
+                scale: [1, 0],
+                opacity: [1, 0],
+                duration: 1200,
+                easing: 'easeOutExpo',
+                complete: () => burstContainer.remove()
+            });
+        }
+
+        // INIT
+        window.onload = () => { initThreeJS(); };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse Engine</title>
+
+    <!-- Prevent favicon 404 error -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+
+    <!-- GSAP for transition animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1A1A1A;
+        }
+
+        /* The iframe rendering the slide */
+        #slide-frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            z-index: 10;
+        }
+
+        /* The comic book transition overlay */
+        #transition-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #FF007F;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Start hidden completely off-screen to the right */
+            transform: translateX(100%);
+            /* Comic Halftone */
+            background-image: radial-gradient(circle, #000 3px, transparent 4px);
+            background-size: 20px 20px;
+        }
+
+        #transition-text {
+            font-family: 'Bangers', cursive;
+            font-size: 5rem;
+            color: #FFD500;
+            text-shadow: 6px 6px 0px #1A1A1A;
+            transform: scale(0);
+            text-align: center;
+            -webkit-text-stroke: 2px #1A1A1A;
+            z-index: 1001;
+        }
+
+        #transition-emoji {
+            font-size: 8rem;
+            transform: scale(0);
+            z-index: 1002;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- The container rendering the individual HTML slide files -->
+    <iframe id="slide-frame" src="Slide1.html" allow="autoplay; fullscreen; microphone"></iframe>
+
+    <!-- The Transition Overlay -->
+    <div id="transition-overlay">
+        <div id="transition-emoji">🚀</div>
+        <div id="transition-text">LOADING...</div>
+    </div>
+
+    <script>
+        // Array of all slide HTML files in your project directory
+        const slides = [
+            'Slide1.html',
+            'Slide2.html',
+            'slide3.html',
+            'slide4.html',
+            'slide5.html',
+            'slide6.html',
+            'slide7.html',
+            'slide8.html',
+            'slide9.html',
+            'slide10.html'
+        ];
+
+        let currentSlideIndex = 0;
+
+        // Comic catchphrases for transitions
+        const phrases = ["BAM!", "POW!", "WHAM!", "ZAP!", "KABOOM!"];
+
+        /**
+         * Next Slide Trigger
+         * This function is exposed to the child iframe. 
+         * The child slide will call `window.parent.nextSlide()` to transition!
+         */
+        window.nextSlide = function () {
+            if (currentSlideIndex < slides.length - 1) {
+                currentSlideIndex++;
+                performTransition(slides[currentSlideIndex]);
+            } else {
+                // If we are at the end, jump back to the beginning to loop!
+                currentSlideIndex = 0;
+                performTransition(slides[0], "RESTART!");
+            }
+        };
+
+        function performTransition(nextUrl, customText) {
+            const overlay = document.getElementById('transition-overlay');
+            const textEl = document.getElementById('transition-text');
+            const frame = document.getElementById('slide-frame');
+
+            // Set dynamic phrase and emoji
+            const emojis = ['🚀', '✨', '🧭', '🌟', '🗺️', '🎯', '🤩', '🧐'];
+            textEl.innerText = customText || phrases[Math.floor(Math.random() * phrases.length)];
+            const emojiEl = document.getElementById('transition-emoji');
+            emojiEl.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+
+            // 1. Swipe the overlay IN
+            const tl = gsap.timeline();
+
+            // Randomly choose a comic color background
+            const bgColors = ['#FF007F', '#00A8E8', '#00E676'];
+            overlay.style.backgroundColor = bgColors[Math.floor(Math.random() * bgColors.length)];
+
+            tl.to(overlay, {
+                x: '0%',
+                duration: 0.6,
+                ease: "power3.inOut"
+            });
+
+            // Pop emoji and text
+            tl.to([emojiEl, textEl], {
+                scale: 1,
+                rotation: () => Math.random() * 20 - 10,
+                duration: 0.5,
+                stagger: 0.1,
+                ease: "elastic.out(1, 0.4)",
+                onComplete: () => {
+                    // 2. WHILE covered, actually swap the iframe source
+                    frame.src = nextUrl;
+                }
+            });
+
+            // 3. Wait for new file to load, then swipe overlay OUT
+            frame.onload = () => {
+                // Add a tiny delay to ensure the new slide renders smoothly
+                tl.to([emojiEl, textEl], {
+                    scale: 0,
+                    duration: 0.3,
+                    delay: 0.2
+                });
+                tl.to(overlay, {
+                    x: '-100%',
+                    duration: 0.6,
+                    ease: "power3.inOut",
+                    onComplete: () => {
+                        // Reset ready for next time
+                        gsap.set(overlay, { x: '100%' });
+                    }
+                });
+
+                // Only listen for the FIRST load event to avoid infinite loops if the iframe refreshes internally
+                frame.onload = null;
+            };
+        }
+    </script>
+</body>
+
+</html>

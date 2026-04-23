@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse: The Compass Quest</title>
+
+    <!-- Tailwind CSS (Included for self-contained single file rendering) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Three.js for the 3D Environment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'comic-green': '#00E676',
+                        'comic-yellow': '#FFD500',
+                        'comic-blue': '#00A8E8',
+                        'comic-magenta': '#FF007F',
+                        'comic-dark': '#1A1A1A'
+                    },
+                    fontFamily: {
+                        'bangers': ['Bangers', 'cursive'],
+                        'comic': ['"Comic Neue"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1A1A1A;
+            font-family: 'Comic Neue', sans-serif;
+            touch-action: none;
+        }
+
+        /* Comic UI Elements */
+        .comic-border {
+            border: 4px solid #1A1A1A;
+            border-radius: 16px;
+        }
+
+        .comic-shadow {
+            box-shadow: 6px 6px 0px 0px #1A1A1A;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .comic-shadow:active {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0px 0px #1A1A1A;
+        }
+
+        .bg-halftone {
+            background-color: #f8fafc;
+            background-image: radial-gradient(rgba(26, 26, 26, 0.15) 2px, transparent 2px);
+            background-size: 20px 20px;
+        }
+
+        /* Transparent overlays to show game visuals */
+        .speech-bubble {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 4px solid #1A1A1A;
+            border-radius: 24px;
+            position: relative;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 15px 15px 0 15px;
+            border-style: solid;
+            border-color: #1A1A1A transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0 10px;
+            border-style: solid;
+            border-color: rgba(255, 255, 255, 0.9) transparent transparent transparent;
+            z-index: 1;
+        }
+
+        /* Sound Toggle */
+        #sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(4px);
+            border-radius: 50%;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #1A1A1A;
+            border: 4px solid #1A1A1A;
+        }
+
+        /* Compass Rose UI */
+        .compass-container {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin: 20px auto;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 50%;
+            border: 6px dashed #1A1A1A;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2), inset 0 0 30px rgba(255, 255, 255, 0.5);
+            transition: opacity 0.5s;
+        }
+
+        .compass-btn {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: #FFD500;
+            border: 4px solid #1A1A1A;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            cursor: pointer;
+            box-shadow: 5px 5px 0 #1A1A1A;
+            transition: all 0.1s;
+            user-select: none;
+            z-index: 20;
+        }
+
+        .compass-btn:active,
+        .compass-btn.active-key {
+            transform: translate(5px, 5px) scale(0.95) !important;
+            box-shadow: 0px 0px 0 #1A1A1A !important;
+            background: #00E676;
+        }
+
+        #btn-N {
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #btn-S {
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #btn-E {
+            right: -35px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        #btn-W {
+            left: -35px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .compass-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: #1A1A1A;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 5px solid #FF007F;
+            color: white;
+            font-family: 'Bangers';
+            font-size: 1.5rem;
+            text-align: center;
+            line-height: 1;
+            box-shadow: 0 0 20px #FF007F;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 4px solid #1A1A1A;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #FFD500, #FF007F);
+            transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Comic Pop Text */
+        .action-text {
+            position: absolute;
+            font-family: 'Bangers', cursive;
+            font-size: 5rem;
+            color: #00E676;
+            text-shadow: 4px 4px 0px #1A1A1A, -2px -2px 0 #fff;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        /* Modals with transparent backdrop to see game */
+        #audio-overlay,
+        #level-modal,
+        #success-modal {
+            background: rgba(11, 0, 51, 0.6);
+            backdrop-filter: blur(6px);
+        }
+
+        .modal-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Shake animation for errors */
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36, .07, .19, .97) both;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes shake {
+
+            10%,
+            90% {
+                transform: translate3d(-2px, 0, 0);
+            }
+
+            20%,
+            80% {
+                transform: translate3d(4px, 0, 0);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translate3d(-8px, 0, 0);
+            }
+
+            40%,
+            60% {
+                transform: translate3d(8px, 0, 0);
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #1A1A1A;
+            border-radius: 4px;
+        }
+
+        @media (min-width: 768px) {
+            .compass-container {
+                width: 260px;
+                height: 260px;
+            }
+
+            .compass-btn {
+                width: 80px;
+                height: 80px;
+                font-size: 3rem;
+            }
+
+            #btn-N {
+                top: -40px;
+            }
+
+            #btn-S {
+                bottom: -40px;
+            }
+
+            #btn-E {
+                right: -40px;
+            }
+
+            #btn-W {
+                left: -40px;
+            }
+
+            .compass-center {
+                width: 90px;
+                height: 90px;
+                font-size: 1.8rem;
+            }
+
+            .action-text {
+                font-size: 7rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="flex flex-col md:flex-row w-full h-full bg-comic-dark">
+
+        <!-- LEFT/TOP: GAME VIEW (Main focus) -->
+        <div id="game-view"
+            class="relative flex-1 h-[55vh] md:h-full overflow-hidden bg-[url('./assets/The-Compass-Quest.png')] bg-center bg-cover"
+            style="background-image: url('./assets/The Compass Quest.png');">
+            <!-- 3D Canvas -->
+            <div id="canvas-container" class="absolute inset-0 z-0"></div>
+
+            <!-- Game UI Overlays -->
+            <button id="sound-toggle" class="absolute top-4 right-4 interactive hover:scale-110 transition-transform"
+                onclick="toggleMute()">
+                <img id="sound-icon" src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b5/512.gif"
+                    class="w-7 h-7 object-contain">
+            </button>
+
+            <!-- Floating Instruction Bubble inside game view -->
+            <div class="absolute top-4 left-0 w-full flex justify-center pointer-events-none px-4 z-40">
+                <div class="speech-bubble p-3 md:p-4 w-full max-w-lg comic-shadow pointer-events-auto">
+                    <h1 class="font-bangers text-2xl md:text-3xl text-comic-blue drop-shadow-sm tracking-tight text-center"
+                        id="level-title" style="-webkit-text-stroke: 1px black;">LEVEL 1: MATCH THE ARROW</h1>
+                    <p id="teacher-hint" class="font-bold text-sm text-gray-800 mt-1 text-center leading-tight">
+                        Match the arrow! Steer your carpet to catch the star.
+                    </p>
+                </div>
+            </div>
+
+            <div id="action-text" class="action-text">SWOOSH!</div>
+        </div>
+
+        <!-- RIGHT/BOTTOM: CONTROL PANEL (Sidebar) -->
+        <div id="control-panel"
+            class="w-full md:w-[400px] h-[45vh] md:h-full bg-white/70 backdrop-blur-xl border-t-8 md:border-t-0 md:border-l-8 border-comic-dark flex flex-col p-4 md:p-6 z-10 overflow-y-auto">
+
+            <!-- Score & Progress Module (Chunked for clarity) -->
+            <div class="mb-6 bg-white/60 p-4 rounded-xl comic-border border-2 shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="font-bangers text-2xl text-gray-800 tracking-wide">YOUR SCORE</span>
+                    <div class="font-bold text-gray-800 bg-white px-3 py-1 rounded-full comic-border border-2">
+                        <span id="score-text" class="text-comic-blue font-black text-xl">0/3</span> <span
+                            class="text-xl">🌟</span>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="nav-meter"></div>
+                </div>
+            </div>
+
+            <!-- Target Prompt Display -->
+            <div
+                class="mb-6 bg-white/80 rounded-xl comic-border border-4 border-comic-dark p-3 relative overflow-hidden comic-shadow text-center">
+                <div id="speed-bar" class="absolute bottom-0 left-0 h-2 w-full bg-comic-green hidden"></div>
+                <div class="flex items-center justify-center gap-2 mb-1">
+                    <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f9ed/512.gif" class="w-6 h-6">
+                    <span class="font-bangers text-gray-500 text-lg tracking-widest">CURRENT TARGET</span>
+                </div>
+                <div id="prompt-display"
+                    class="font-bangers text-5xl md:text-6xl mt-1 drop-shadow-md flex justify-center gap-4 min-h-[70px] items-center bg-gray-100 rounded-lg inner-shadow p-2">
+                    <!-- Content injected via JS -->
+                </div>
+            </div>
+
+            <!-- Compass Controller -->
+            <div class="mt-auto flex flex-col items-center pb-4">
+                <p class="font-bangers text-gray-800 text-xl md:text-2xl mb-4 tracking-widest text-center"
+                    style="-webkit-text-stroke: 0.5px white;">
+                    TAP OR ARROW KEYS TO STEER!
+                </p>
+                <div class="compass-container" id="compass">
+                    <div class="compass-center" id="compass-center">STEER!</div>
+                    <button class="compass-btn" id="btn-N" onclick="handleInput('N')" title="North"><span
+                            class="text-3xl md:text-4xl">⬆️</span></button>
+                    <button class="compass-btn" id="btn-S" onclick="handleInput('S')" title="South"><span
+                            class="text-3xl md:text-4xl">⬇️</span></button>
+                    <button class="compass-btn" id="btn-E" onclick="handleInput('E')" title="East"><span
+                            class="text-3xl md:text-4xl">➡️</span></button>
+                    <button class="compass-btn" id="btn-W" onclick="handleInput('W')" title="West"><span
+                            class="text-3xl md:text-4xl">⬅️</span></button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modals -->
+    <div id="audio-overlay" class="absolute inset-0 z-50 flex items-center justify-center p-4 interactive">
+        <div
+            class="modal-card p-8 border-8 border-1A1A1A rounded-3xl text-center comic-shadow max-w-sm flex flex-col items-center">
+            <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f9ed/512.gif"
+                class="w-24 h-24 mb-4 object-contain" alt="Compass">
+            <h1 class="font-bangers text-4xl text-comic-blue mb-3 leading-none">DIRECTION MATCH</h1>
+            <p class="font-bold text-lg mb-6 text-gray-800">Turn on your volume to hear the magical wind!</p>
+            <button
+                class="bg-comic-magenta text-white font-bangers flex items-center justify-center gap-2 text-2xl px-8 py-3 border-4 border-1A1A1A rounded-full comic-shadow hover:scale-105 transition-transform w-full"
+                onclick="startExperience()">
+                FLY NOW! <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.gif" class="w-6 h-6">
+            </button>
+        </div>
+    </div>
+
+    <!-- Level Complete Modal (Levels 1-4) -->
+    <div id="level-modal" class="absolute inset-0 z-50 hidden flex-col items-center justify-center p-4 interactive">
+        <div class="modal-card p-8 md:p-12 border-8 border-1A1A1A rounded-3xl text-center transform scale-0 comic-shadow relative max-w-lg flex flex-col items-center"
+            id="level-card">
+            <span class="text-6xl animate-bounce drop-shadow-lg mb-2">🤩</span>
+            <h1 class="font-bangers text-4xl md:text-5xl text-comic-blue mt-2 mb-2" id="level-modal-title"
+                style="-webkit-text-stroke: 1px black;">LEVEL CLEARED!</h1>
+            <p class="font-bold text-lg md:text-xl text-gray-800 mb-6">Great directional matching!</p>
+            <button
+                class="flex items-center justify-center gap-2 mx-auto bg-comic-yellow text-comic-dark font-bangers text-2xl px-8 py-3 border-4 border-1A1A1A rounded-full hover:bg-yellow-400 transition-transform hover:scale-105 comic-shadow"
+                onclick="nextLevel()">
+                NEXT LEVEL <span class="text-2xl">➡️</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Final Success Modal (Level 5) -->
+    <div id="success-modal" class="absolute inset-0 z-50 hidden flex-col items-center justify-center p-4 interactive">
+        <div class="modal-card p-8 md:p-10 border-8 border-1A1A1A rounded-3xl text-center transform scale-0 comic-shadow relative max-w-xl flex flex-col items-center"
+            id="success-card">
+            <div class="relative w-full flex justify-center items-center mb-6 h-28">
+                <span class="absolute text-7xl z-10 drop-shadow-xl" style="animation: bounce 2s infinite">🥳</span>
+                <span class="absolute text-7xl -ml-20 -mt-8 transform -rotate-12 opacity-80">😜</span>
+                <span class="absolute text-7xl ml-20 -mt-8 transform rotate-12 opacity-80">🤯</span>
+            </div>
+            <h1 class="font-bangers text-4xl md:text-6xl text-comic-yellow mt-4 mb-2"
+                style="-webkit-text-stroke: 2px black;">MASTER NAVIGATOR!</h1>
+            <p class="font-bold text-xl md:text-2xl text-gray-800 mb-6">You have mastered North, South, East, and West!
+            </p>
+            <button
+                class="flex items-center justify-center gap-2 mx-auto bg-comic-green text-white font-bangers text-2xl px-8 py-3 border-4 border-1A1A1A rounded-full hover:bg-green-500 transition-transform hover:scale-105 comic-shadow"
+                onclick="location.reload();">
+                PLAY AGAIN <span class="text-2xl">🔄</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. AUDIO SYNTHESIZER
+        // ==========================================
+        let audioCtx;
+        let isMuted = false;
+        let windOsc, windGain;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Continuous magical wind background
+            windOsc = audioCtx.createOscillator();
+            windGain = audioCtx.createGain();
+            windOsc.type = 'sine';
+            windOsc.frequency.value = 150;
+            windGain.gain.value = 0.05;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 400;
+
+            windOsc.connect(filter); filter.connect(windGain); windGain.connect(audioCtx.destination);
+            windOsc.start();
+
+            setInterval(() => {
+                if (!isMuted && audioCtx) {
+                    filter.frequency.setTargetAtTime(300 + Math.random() * 400, audioCtx.currentTime, 1);
+                    windGain.gain.setTargetAtTime(0.02 + Math.random() * 0.03, audioCtx.currentTime, 1);
+                }
+            }, 2000);
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const soundIcon = document.getElementById('sound-icon');
+            if (isMuted) {
+                soundIcon.src = "";
+                soundIcon.alt = "🔇";
+                if (audioCtx) windGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+            } else {
+                soundIcon.src = "https://fonts.gstatic.com/s/e/notoemoji/latest/1f3b5/512.gif";
+                soundIcon.alt = "Music";
+                if (audioCtx) windGain.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.1);
+            }
+        }
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSwoosh() { playTone(200, 'sine', 0.4, 0.2); setTimeout(() => playTone(300, 'sine', 0.4, 0.1), 100); }
+        function playCatch() { playTone(880, 'sine', 0.1, 0.2); playTone(1108.73, 'sine', 0.2, 0.2); }
+        function playError() { playTone(150, 'sawtooth', 0.3, 0.1); }
+        function playLevelUp() {
+            const notes = [523.25, 659.25, 783.99]; // C Major
+            notes.forEach((freq, i) => setTimeout(() => playTone(freq, 'sine', 0.4, 0.2), i * 150));
+        }
+        function playWinSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C Major Arpeggio
+            notes.forEach((freq, i) => setTimeout(() => playTone(freq, 'sine', 0.5, 0.2), i * 150));
+        }
+
+        function startExperience() {
+            initAudio();
+            document.getElementById('audio-overlay').style.display = 'none';
+            loadLevel(0);
+        }
+
+        // ==========================================
+        // 1. LEVELS & GAME LOGIC
+        // ==========================================
+        const directionData = {
+            'N': { arrow: '<span class="text-5xl md:text-6xl">⬆️</span>', word: 'UP', compass: 'NORTH', color: 'text-comic-blue', targetPos: { x: 0, y: 5, z: -5 }, rotation: { z: 0, x: -0.3 } },
+            'S': { arrow: '<span class="text-5xl md:text-6xl">⬇️</span>', word: 'DOWN', compass: 'SOUTH', color: 'text-comic-green', targetPos: { x: 0, y: -4, z: 3 }, rotation: { z: 0, x: 0.3 } },
+            'E': { arrow: '<span class="text-5xl md:text-6xl">➡️</span>', word: 'RIGHT', compass: 'EAST', color: 'text-comic-yellow', targetPos: { x: 7, y: 0, z: -2 }, rotation: { z: -0.4, x: 0 } },
+            'W': { arrow: '<span class="text-5xl md:text-6xl">⬅️</span>', word: 'LEFT', compass: 'WEST', color: 'text-comic-magenta', targetPos: { x: -7, y: 0, z: -2 }, rotation: { z: 0.4, x: 0 } }
+        };
+
+        const levels = [
+            { title: "LEVEL 1: MATCH THE ARROW", hint: "Match the visual arrow! Steer towards the star.", type: "arrow", scoreNeeded: 3 },
+            { title: "LEVEL 2: READING DIRECTIONS", hint: "Read the word carefully and pick the right direction!", type: "word", scoreNeeded: 3 },
+            { title: "LEVEL 3: TRUE NORTH", hint: "Time for real navigation! Match the compass directions.", type: "compass", scoreNeeded: 3 },
+            { title: "LEVEL 4: DOUBLE MATCH", hint: "Remember the pattern! Catch two stars in a row.", type: "sequence", scoreNeeded: 3 },
+            { title: "LEVEL 5: METEOR SHOWER", hint: "Catch the stars quickly before they disappear!", type: "speed", scoreNeeded: 4 }
+        ];
+
+        let currentLevelIndex = 0;
+        let currentScore = 0;
+        let currentTargets = [];
+        let currentSequenceStep = 0;
+        let lastDir = null;
+        let isMoving = false;
+        let speedTimer;
+
+        function loadLevel(idx) {
+            currentLevelIndex = idx;
+            currentScore = 0;
+            let level = levels[idx];
+
+            document.getElementById('level-title').innerText = level.title;
+            document.getElementById('teacher-hint').innerText = level.hint;
+            document.getElementById('score-text').innerText = `0/${level.scoreNeeded}`;
+
+            gsap.killTweensOf("#nav-meter");
+            document.getElementById('nav-meter').style.width = '0%';
+
+            if (level.type === 'speed') document.getElementById('speed-bar').classList.remove('hidden');
+            else document.getElementById('speed-bar').classList.add('hidden');
+
+            setTimeout(() => spawnStar(), 500);
+        }
+
+        function spawnStar(isRetry = false) {
+            let level = levels[currentLevelIndex];
+            let possibleDirs = ['N', 'S', 'E', 'W'];
+
+            if (!isRetry) {
+                if (level.type === 'sequence') {
+                    let dir1 = possibleDirs[Math.floor(Math.random() * possibleDirs.length)];
+                    let dir2;
+                    do { dir2 = possibleDirs[Math.floor(Math.random() * possibleDirs.length)]; } while (dir1 === dir2);
+                    currentTargets = [dir1, dir2];
+                } else {
+                    let dir1 = possibleDirs[Math.floor(Math.random() * possibleDirs.length)];
+                    if (dir1 === lastDir) dir1 = possibleDirs[(possibleDirs.indexOf(dir1) + 1) % 4];
+                    currentTargets = [dir1];
+                    lastDir = dir1;
+                }
+                currentSequenceStep = 0;
+            }
+
+            generatePromptHTML();
+            placeStarIn3D(currentTargets[currentSequenceStep]);
+
+            if (level.type === 'speed') {
+                startSpeedTimer();
+            }
+        }
+
+        function generatePromptHTML() {
+            let html = "";
+            let level = levels[currentLevelIndex];
+
+            currentTargets.forEach((dir, idx) => {
+                let data = directionData[dir];
+                let opacityClass = (idx < currentSequenceStep) ? "opacity-30 scale-75" : "opacity-100 scale-100";
+                let checkmark = (idx < currentSequenceStep) ? "<div class='absolute -top-3 -right-3 text-2xl drop-shadow-md'>✅</div>" : "";
+
+                let content = "";
+                if (level.type === 'arrow' || level.type === 'sequence') content = data.arrow;
+                else if (level.type === 'word') content = data.word;
+                else if (level.type === 'compass' || level.type === 'speed') content = data.compass;
+
+                let textColor = (level.type !== 'arrow' && level.type !== 'sequence') ? data.color : "text-black";
+
+                html += `
+                <div class="relative transition-all duration-300 transform ${opacityClass} font-bold">
+                    <span class="${textColor}">${content}</span>
+                    ${checkmark}
+                </div>`;
+            });
+
+            const promptEl = document.getElementById('prompt-display');
+            promptEl.innerHTML = html;
+            // Add a little bounce to text to draw attention (Von Restorff Effect applied to target)
+            gsap.fromTo(promptEl.children, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.1, ease: "back.out(2)" });
+        }
+
+        function startSpeedTimer() {
+            clearTimeout(speedTimer);
+            gsap.killTweensOf("#speed-bar");
+            gsap.set("#speed-bar", { width: "100%", backgroundColor: "#00E676" });
+
+            gsap.to("#speed-bar", {
+                width: "0%", backgroundColor: "#ef4444", duration: 3.5, ease: "linear",
+                onComplete: () => {
+                    if (!isMoving) {
+                        playError();
+                        const containerBounds = document.getElementById('game-view').getBoundingClientRect();
+                        popComicText("TOO SLOW!", containerBounds.width / 2, containerBounds.height / 3);
+                        spawnStar(true); // Retry without advancing
+                    }
+                }
+            });
+        }
+
+        function updateProgress() {
+            currentScore++;
+            let level = levels[currentLevelIndex];
+            let pct = (currentScore / level.scoreNeeded) * 100;
+            document.getElementById('nav-meter').style.width = `${pct}%`;
+            document.getElementById('score-text').innerText = `${currentScore}/${level.scoreNeeded}`;
+
+            if (currentScore >= level.scoreNeeded) {
+                if (currentLevelIndex === levels.length - 1) setTimeout(handleFinalWin, 1000);
+                else setTimeout(showLevelComplete, 1000);
+            } else {
+                setTimeout(spawnStar, 800);
+            }
+        }
+
+        // ==========================================
+        // 2. INPUT HANDLING (Click, Key, Swipe)
+        // ==========================================
+        function handleInput(dir) {
+            if (isMoving || currentScore >= levels[currentLevelIndex].scoreNeeded) return;
+
+            const btn = document.getElementById(`btn-${dir}`);
+            const center = document.getElementById('compass-center');
+
+            btn.classList.add('active-key');
+            setTimeout(() => btn.classList.remove('active-key'), 150);
+
+            // Animate center of compass for extra action feel
+            gsap.fromTo(center, { scale: 0.8, rotate: -15 }, { scale: 1, rotate: 0, duration: 0.3, ease: "back.out(2)" });
+
+            let expected = currentTargets[currentSequenceStep];
+
+            if (dir === expected) {
+                // Correct!
+                clearTimeout(speedTimer);
+                gsap.killTweensOf("#speed-bar");
+
+                moveCarpet(dir, () => {
+                    currentSequenceStep++;
+                    if (currentSequenceStep < currentTargets.length) {
+                        generatePromptHTML();
+                        placeStarIn3D(currentTargets[currentSequenceStep]);
+                    } else {
+                        generatePromptHTML(); // Show final checkmark momentarily
+                        updateProgress();
+                    }
+                });
+            } else {
+                // Wrong!
+                playError();
+                const compass = document.getElementById('compass');
+                compass.classList.remove('shake');
+                void compass.offsetWidth;
+                compass.classList.add('shake');
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowUp': case 'w': case 'W': handleInput('N'); break;
+                case 'ArrowDown': case 's': case 'S': handleInput('S'); break;
+                case 'ArrowRight': case 'd': case 'D': handleInput('E'); break;
+                case 'ArrowLeft': case 'a': case 'A': handleInput('W'); break;
+            }
+        });
+
+        let touchStartX = 0; let touchStartY = 0;
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', e => {
+            if (isMoving) return;
+            let dx = e.changedTouches[0].screenX - touchStartX;
+            let dy = e.changedTouches[0].screenY - touchStartY;
+
+            if (Math.abs(dx) > 50 || Math.abs(dy) > 50) {
+                if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0) handleInput('E'); else handleInput('W'); }
+                else { if (dy > 0) handleInput('S'); else handleInput('N'); }
+            }
+        });
+
+        function popComicText(text, x, y) {
+            const actionEl = document.getElementById('action-text');
+            actionEl.innerText = text; actionEl.style.left = `${x}px`; actionEl.style.top = `${y}px`;
+            actionEl.style.color = ['#00E676', '#FF007F', '#FFD500', '#00A8E8'][Math.floor(Math.random() * 4)];
+            gsap.fromTo(actionEl, { scale: 0, opacity: 1, rotation: () => Math.random() * 40 - 20 }, { scale: 1.2, opacity: 0, rotation: () => Math.random() * 40 - 20, duration: 0.8, ease: "power4.out" });
+        }
+
+        // ==========================================
+        // 3. THREE.JS SCENE SETUP & ANIMATION
+        // ==========================================
+        let scene, camera, renderer, carpetGroup, starGroup, particlesSystem;
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0B0033, 0.04);
+
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 4, 13);
+            camera.lookAt(0, 1, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+            const pointLight = new THREE.PointLight(0xFFD500, 1.5, 50); pointLight.position.set(0, 5, 5); scene.add(pointLight);
+
+            // Carpet
+            carpetGroup = new THREE.Group();
+            const carpetMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 4.5, 10, 10), new THREE.MeshStandardMaterial({ color: 0xFF007F, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.2 }));
+            carpetMesh.rotation.x = -Math.PI / 2; carpetGroup.add(carpetMesh);
+
+            const rimMesh = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.5, 0.1, 4.5)), new THREE.LineBasicMaterial({ color: 0xFFD500, linewidth: 3 }));
+            carpetGroup.add(rimMesh);
+
+            const avatarGroup = new THREE.Group(); avatarGroup.position.y = 0.5;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshStandardMaterial({ color: 0x00A8E8 })); head.position.y = 0.6;
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1A1A1A });
+            const eyeL = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.3), eyeMat); eyeL.position.set(-0.3, 0.7, 0.61);
+            const eyeR = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.3), eyeMat); eyeR.position.set(0.3, 0.7, 0.61);
+            avatarGroup.add(head, eyeL, eyeR); carpetGroup.add(avatarGroup);
+            scene.add(carpetGroup);
+
+            // Star
+            starGroup = new THREE.Group();
+            const starMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xFFD500, emissive: 0xFFD500, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.8 }));
+            const glowMesh = new THREE.Mesh(new THREE.OctahedronGeometry(1.5, 0), new THREE.MeshBasicMaterial({ color: 0xFFD500, transparent: true, opacity: 0.4, wireframe: true }));
+            starGroup.add(starMesh, glowMesh); starGroup.position.set(0, -10, -20);
+            scene.add(starGroup);
+
+            // Particles (More active to add action)
+            const partGeo = new THREE.BufferGeometry();
+            const pCount = 800; const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i++) { pPos[i] = (Math.random() - 0.5) * 80; if (i % 3 === 2) pPos[i] -= 15; }
+            partGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            particlesSystem = new THREE.Points(partGeo, new THREE.PointsMaterial({ size: 0.2, color: 0xffffff, transparent: true, opacity: 0.8 }));
+            scene.add(particlesSystem);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                const t = clock.getElapsedTime();
+
+                if (!isMoving) {
+                    carpetGroup.position.y = Math.sin(t * 2.5) * 0.4;
+                    carpetGroup.rotation.x = Math.sin(t * 1.8) * 0.08;
+                    carpetGroup.rotation.z = Math.cos(t * 1.5) * 0.08;
+                }
+
+                if (starGroup) { starGroup.rotation.y = t * 3; starGroup.rotation.z = t * 1.5; }
+
+                // Faster particle field for flying effect
+                const positions = particlesSystem.geometry.attributes.position.array;
+                for (let i = 2; i < pCount * 3; i += 3) {
+                    positions[i] += 0.25; // speed up background
+                    if (positions[i] > 15) positions[i] = -60;
+                }
+                particlesSystem.geometry.attributes.position.needsUpdate = true;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function placeStarIn3D(dir) {
+            const data = directionData[dir];
+            if (starGroup) {
+                starGroup.position.set(data.targetPos.x, data.targetPos.y, data.targetPos.z);
+                starGroup.scale.set(0, 0, 0);
+                starGroup.children[0].material.opacity = 1; starGroup.children[0].material.transparent = false;
+                starGroup.children[1].material.opacity = 0.4;
+                gsap.to(starGroup.scale, { x: 1.2, y: 1.2, z: 1.2, duration: 0.5, ease: "back.out(1.5)" });
+            }
+        }
+
+        function moveCarpet(dir, onComplete) {
+            isMoving = true; playSwoosh();
+            const data = directionData[dir];
+            const tl = gsap.timeline();
+
+            // Added barrel roll animation on Z axis for more action
+            let barrelRollZ = (dir === 'E') ? -Math.PI * 2 : (dir === 'W') ? Math.PI * 2 : data.rotation.z;
+
+            tl.to(carpetGroup.position, { x: data.targetPos.x, y: data.targetPos.y, z: data.targetPos.z, duration: 0.6, ease: "power2.inOut" }, 0);
+            tl.to(carpetGroup.rotation, { x: data.rotation.x, z: barrelRollZ, y: (dir === 'E' ? -0.3 : (dir === 'W' ? 0.3 : 0)), duration: 0.6, ease: "power2.inOut" }, 0);
+
+            tl.add(() => {
+                playCatch();
+                const containerBounds = document.getElementById('game-view').getBoundingClientRect();
+                popComicText("CAUGHT!", containerBounds.width / 2, containerBounds.height / 3);
+
+                gsap.to(starGroup.scale, { x: 2.5, y: 2.5, z: 2.5, duration: 0.2, ease: "power1.out" });
+                gsap.to(starGroup.children[0].material, { opacity: 0, transparent: true, duration: 0.2 });
+                gsap.to(starGroup.children[1].material, { opacity: 0, duration: 0.2 });
+                createBurst();
+            }, 0.5);
+
+            tl.to(carpetGroup.position, { x: 0, y: 0, z: 0, duration: 0.6, ease: "power2.inOut", delay: 0.1 });
+            tl.to(carpetGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.6, ease: "power2.inOut", delay: 0.1 });
+
+            tl.add(() => { isMoving = false; if (onComplete) onComplete(); });
+        }
+
+        function createBurst() {
+            const burstContainer = document.createElement('div');
+            burstContainer.style.position = 'absolute'; burstContainer.style.left = '50%'; burstContainer.style.top = '30%'; burstContainer.style.zIndex = '50';
+            document.getElementById('game-view').appendChild(burstContainer);
+
+            const colors = ['#FFD500', '#FFF', '#FF007F', '#00E676'];
+            for (let i = 0; i < 40; i++) {
+                let p = document.createElement('div');
+                p.style.width = '12px'; p.style.height = '12px'; p.style.position = 'absolute'; p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]; p.style.borderRadius = '50%';
+                burstContainer.appendChild(p);
+            }
+            anime({ targets: burstContainer.children, translateX: () => anime.random(-250, 250), translateY: () => anime.random(-250, 250), scale: [1.5, 0], opacity: [1, 0], duration: 1200, easing: 'easeOutExpo', complete: () => burstContainer.remove() });
+        }
+
+        // ==========================================
+        // 4. LEVEL PROGRESSION MODALS
+        // ==========================================
+        function showLevelComplete() {
+            playLevelUp();
+            document.getElementById('level-modal-title').innerText = levels[currentLevelIndex].title + " CLEARED!";
+            const modal = document.getElementById('level-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            gsap.fromTo("#level-card", { scale: 0, rotation: 10 }, { scale: 1, rotation: -2, duration: 0.8, ease: "elastic.out(1, 0.5)" });
+        }
+
+        function nextLevel() {
+            gsap.to("#level-card", {
+                scale: 0, duration: 0.3, onComplete: () => {
+                    document.getElementById('level-modal').classList.add('hidden'); document.getElementById('level-modal').classList.remove('flex');
+                    loadLevel(currentLevelIndex + 1);
+                }
+            });
+        }
+
+        function handleFinalWin() {
+            playWinSound();
+            document.getElementById('control-panel').style.opacity = '0';
+
+            const explosionContainer = document.createElement('div'); explosionContainer.className = 'absolute inset-0 pointer-events-none z-40 overflow-hidden';
+            document.getElementById('game-view').appendChild(explosionContainer);
+
+            for (let i = 0; i < 150; i++) {
+                let p = document.createElement('div'); p.className = 'absolute w-4 h-4 bg-comic-yellow rounded-full comic-border'; p.style.left = '50%'; p.style.top = '70%'; explosionContainer.appendChild(p);
+            }
+            anime({ targets: explosionContainer.children, translateX: () => anime.random(-1000, 1000), translateY: () => anime.random(-1000, 1000), scale: [0, anime.random(1, 4)], opacity: [1, 0], duration: () => anime.random(2000, 4000), easing: 'easeOutExpo', complete: () => explosionContainer.remove() });
+
+            gsap.to(carpetGroup.position, { y: 4, z: -10, duration: 1.5, ease: "power2.out" });
+            gsap.to(carpetGroup.rotation, { y: Math.PI * 6, duration: 2.5, ease: "power1.inOut" });
+
+            setTimeout(() => {
+                const modal = document.getElementById('success-modal');
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+                gsap.fromTo("#success-card", { scale: 0, rotation: 10 }, { scale: 1, rotation: -2, duration: 0.8, ease: "elastic.out(1, 0.5)" });
+            }, 1800);
+        }
+
+        // INIT
+        window.onload = () => { initThreeJS(); };
+    </script>
+</body>
+
+</html>

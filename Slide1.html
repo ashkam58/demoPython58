@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse Portal</title>
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/Draggable.min.js"></script>
+
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <!-- Lottie Player (for animated character illustrations) -->
+    <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
+
+
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: url('./assets/Welcome to the Metaverse.png') center/cover no-repeat;
+            touch-action: none;
+        }
+
+        /* Comic Book Halftone Background */
+        .halftone {
+            background-image: radial-gradient(circle, #000 2px, transparent 2.5px);
+            background-size: 16px 16px;
+            opacity: 0.15;
+            z-index: 0;
+        }
+
+        /* Comic UI Elements */
+        .comic-border {
+            border: 4px solid #1A1A1A;
+            border-radius: 12px;
+        }
+
+        .comic-shadow {
+            box-shadow: 8px 8px 0px 0px #1A1A1A;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .comic-shadow:active {
+            transform: translate(4px, 4px);
+            box-shadow: 4px 4px 0px 0px #1A1A1A;
+        }
+
+        .speech-bubble {
+            background: white;
+            border: 4px solid #1A1A1A;
+            border-radius: 30px;
+            position: relative;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 50px;
+            border-width: 20px 20px 0 0;
+            border-style: solid;
+            border-color: #1A1A1A transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            left: 54px;
+            border-width: 14px 14px 0 0;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+            z-index: 1;
+        }
+
+        /* Portal Swirl Animation */
+        .swirl-container {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 8px solid #1A1A1A;
+            overflow: hidden;
+            position: relative;
+            background: #fff;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5) inset, 8px 8px 0px 0px #1A1A1A;
+        }
+
+        .swirl {
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent 0deg, #1A1A1A 20deg, transparent 40deg, #1A1A1A 60deg, transparent 80deg, #1A1A1A 100deg, transparent 120deg, #1A1A1A 140deg, transparent 160deg, #1A1A1A 180deg, transparent 200deg, #1A1A1A 220deg, transparent 240deg, #1A1A1A 260deg, transparent 280deg, #1A1A1A 300deg, transparent 320deg, #1A1A1A 340deg, transparent 360deg);
+            animation: spin 5s linear infinite;
+        }
+
+        .portal-core {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            background: #000;
+            border-radius: 50%;
+            border: 4px solid #fff;
+            z-index: 10;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Action Text (BAM, POW) */
+        .action-text {
+            position: absolute;
+            font-family: 'Bangers', cursive;
+            font-size: 5rem;
+            color: #FF007F;
+            text-shadow: 4px 4px 0px #1A1A1A, -2px -2px 0 #fff;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 100;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        /* Draggable Potions */
+        .potion-item {
+            cursor: grab;
+            touch-action: none;
+            /* Crucial for GSAP Draggable on mobile */
+        }
+
+        .potion-item:active {
+            cursor: grabbing;
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body class="font-comic text-comic-dark selection:bg-comic-magenta selection:text-white">
+
+    <!-- Background Layer -->
+    <div class="absolute inset-0 halftone"></div>
+    <div id="floating-bg-items" class="absolute inset-0 pointer-events-none z-0">
+        <!-- Injected via Anime.js -->
+    </div>
+
+    <!-- Main Container -->
+    <div class="relative w-full h-full flex items-center justify-center p-4 z-10 overflow-hidden">
+
+        <!-- ============================================== -->
+        <!-- PANEL 1: WELCOME & TEACHER -->
+        <!-- ============================================== -->
+        <div id="panel-1" class="panel active flex-col items-center justify-center w-full max-w-4xl h-full">
+
+            <div class="speech-bubble p-6 md:p-8 mb-8 text-center comic-shadow max-w-2xl transform origin-bottom-left"
+                id="intro-bubble">
+                <h1 class="font-bangers text-4xl md:text-6xl text-comic-blue tracking-wide mb-2"
+                    style="-webkit-text-stroke: 1px black;">
+                    WELCOME!!
+                </h1>
+                <p class="text-xl md:text-3xl font-bold">
+                    Let's begin our coding journey!! I am your coding teacher from the <span
+                        class="text-comic-magenta font-black">TalentGum Metaverse!!</span>
+                </p>
+            </div>
+
+            <div class="relative flex justify-center items-center mt-4">
+                <!-- Decorative SVG Burst behind avatar -->
+                <svg class="absolute w-72 h-72 md:w-96 md:h-96 animate-spin" style="animation-duration:20s;"
+                    viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="100,5 120,70 185,70 135,110 155,175 100,140 45,175 65,110 15,70 80,70"
+                        fill="#FF007F" opacity="0.25" />
+                </svg>
+                <!-- Teacher Avatar — Lottie animated coding character -->
+                <div id="teacher-avatar" class="relative w-52 h-52 md:w-72 md:h-72 z-10">
+                    <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.gif"
+                        style="width: 250px; height: 250px; object-fit: contain;">
+                </div>
+                <!-- Floating star decorations -->
+                <div class="absolute -top-4 -right-4 text-5xl animate-bounce" style="animation-delay:0.3s">⭐</div>
+                <div class="absolute -bottom-2 -left-6 text-4xl animate-bounce" style="animation-delay:0.7s">✨</div>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 mt-8 z-20">
+                <button onclick="goToPanel(2)"
+                    class="bg-comic-magenta text-white font-bangers text-3xl px-10 py-4 comic-border comic-shadow rounded-full hover:bg-pink-500 transition-colors">
+                    START ADVENTURE!
+                </button>
+                <button
+                    onclick="if(window.parent && window.parent.currentSlideIndex !== undefined) { window.parent.currentSlideIndex = 8; window.parent.nextSlide(); }"
+                    class="bg-white text-comic-dark font-bangers text-3xl px-10 py-4 comic-border comic-shadow rounded-full hover:bg-gray-100 transition-colors">
+                    VIEW ROADMAP
+                </button>
+            </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- PANEL 2: AVATAR SELECTION -->
+        <!-- ============================================== -->
+        <div id="panel-2" class="panel flex-col items-center justify-center w-full max-w-3xl">
+
+            <div class="bg-white p-6 comic-border comic-shadow rounded-2xl mb-8 text-center w-full relative">
+                <div
+                    class="absolute -top-6 -left-6 bg-comic-yellow font-bangers text-2xl px-4 py-1 comic-border transform -rotate-12">
+                    STEP 1</div>
+                <h2 class="font-bangers text-4xl md:text-5xl text-comic-dark tracking-wide">CHOOSE YOUR HERO!</h2>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-6 md:gap-10 w-full">
+                <!-- Avatar 1: Astronaut — Noto animated emoji -->
+                <button onclick="selectAvatar('Astronaut', '👨‍🚀')"
+                    class="avatar-btn bg-comic-blue w-32 h-40 md:w-40 md:h-48 comic-border comic-shadow rounded-xl flex flex-col items-center justify-center gap-2 group hover:scale-105 transition-transform">
+                    <img src="./assets/astronaut_avatar.png" alt="Astronaut"
+                        class="w-16 h-16 md:w-20 md:h-20 group-hover:scale-110 transition-transform object-contain">
+                    <span class="font-bangers text-2xl text-white tracking-widest"
+                        style="-webkit-text-stroke: 1px black;">ASTRONAUT</span>
+                </button>
+
+                <!-- Avatar 2: Robot — Noto animated emoji -->
+                <button onclick="selectAvatar('Robot', '🤖')"
+                    class="avatar-btn bg-comic-green w-32 h-40 md:w-40 md:h-48 comic-border comic-shadow rounded-xl flex flex-col items-center justify-center gap-2 group hover:scale-105 transition-transform">
+                    <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f916/512.gif" alt="Robot"
+                        class="w-16 h-16 md:w-20 md:h-20 group-hover:scale-110 transition-transform">
+                    <span class="font-bangers text-2xl text-white tracking-widest"
+                        style="-webkit-text-stroke: 1px black;">ROBOT</span>
+                </button>
+
+                <!-- Avatar 3: Explorer — Noto animated emoji -->
+                <button onclick="selectAvatar('Explorer', '🤠')"
+                    class="avatar-btn bg-comic-yellow w-32 h-40 md:w-40 md:h-48 comic-border comic-shadow rounded-xl flex flex-col items-center justify-center gap-2 group hover:scale-105 transition-transform">
+                    <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f920/512.gif" alt="Explorer"
+                        class="w-16 h-16 md:w-20 md:h-20 group-hover:scale-110 transition-transform">
+                    <span class="font-bangers text-2xl text-white tracking-widest"
+                        style="-webkit-text-stroke: 1px black;">EXPLORER</span>
+                </button>
+
+                <!-- Avatar 4: Ninja -->
+                <button onclick="selectAvatar('Ninja', '🥷')"
+                    class="avatar-btn bg-comic-magenta w-32 h-40 md:w-40 md:h-48 comic-border comic-shadow rounded-xl flex flex-col items-center justify-center gap-2 group hover:scale-105 transition-transform">
+                    <span class="text-7xl group-hover:scale-110 transition-transform">🥷</span>
+                    <span class="font-bangers text-2xl text-white tracking-widest"
+                        style="-webkit-text-stroke: 1px black;">NINJA</span>
+                </button>
+
+                <!-- Avatar 5: Wizard -->
+                <button onclick="selectAvatar('Wizard', '🧙')"
+                    class="avatar-btn bg-comic-dark w-32 h-40 md:w-40 md:h-48 comic-border comic-shadow rounded-xl flex flex-col items-center justify-center gap-2 group hover:scale-105 transition-transform">
+                    <span class="text-7xl group-hover:scale-110 transition-transform">🧙</span>
+                    <span class="font-bangers text-2xl text-white tracking-widest"
+                        style="-webkit-text-stroke: 1px black;">WIZARD</span>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- ============================================== -->
+        <!-- PANEL 3: THE PORTAL & POTIONS -->
+        <!-- ============================================== -->
+        <div id="panel-3" class="panel flex-col items-center justify-center w-full max-w-4xl h-full">
+
+            <div class="speech-bubble p-4 md:p-6 mb-6 text-center comic-shadow max-w-xl z-20" id="portal-bubble">
+                <p class="text-xl md:text-2xl font-bold">
+                    To turn on our portal, it needs special energy. <br>
+                    <span class="text-comic-blue font-bangers text-3xl tracking-wide mt-2 block">How are you feeling
+                        today?</span>
+                </p>
+            </div>
+
+            <!-- The Portal (Drop Zone) -->
+            <div class="relative flex justify-center items-center mb-10 z-10" id="portal-container">
+                <div id="drop-zone" class="swirl-container transition-all duration-300">
+                    <div class="swirl" id="portal-swirl"></div>
+                    <div class="portal-core flex items-center justify-center transition-colors duration-500"
+                        id="portal-core-bg">
+                        <span
+                            class="font-bangers text-white text-3xl text-center transform -rotate-12 animate-pulse drop-zone-text">DROP<br>POWER<br>HERE!</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Potions Container -->
+            <div
+                class="flex justify-center items-end gap-4 md:gap-12 w-full bg-white p-6 comic-border comic-shadow rounded-3xl relative z-20">
+                <div
+                    class="absolute -top-6 -right-6 bg-comic-magenta text-white font-bangers text-xl px-4 py-1 comic-border transform rotate-6">
+                    DRAG & DROP</div>
+
+                <!-- Excited -->
+                <div class="potion-item flex flex-col items-center" data-color="#FFD500" data-emotion="EXCITED">
+                    <div class="w-20 h-24 md:w-24 md:h-28 relative">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                            <path
+                                d="M40 20 L60 20 L60 30 L70 50 L80 80 A10 10 0 0 1 70 90 L30 90 A10 10 0 0 1 20 80 L30 50 L40 30 Z"
+                                fill="rgba(255,255,255,0.8)" stroke="#1A1A1A" stroke-width="4" />
+                            <path d="M32 60 L68 60 L75 80 A5 5 0 0 1 70 87 L30 87 A5 5 0 0 1 25 80 Z" fill="#FFD500"
+                                stroke="#1A1A1A" stroke-width="2" />
+                            <!-- Shine -->
+                            <path d="M35 65 Q40 50 65 65" stroke="rgba(255,255,255,0.5)" stroke-width="4" fill="none"
+                                stroke-linecap="round" />
+                        </svg>
+                    </div>
+                    <span
+                        class="font-bangers text-xl md:text-2xl mt-2 bg-comic-yellow px-3 border-2 border-black rounded shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">EXCITED</span>
+                </div>
+
+                <!-- Nervous -->
+                <div class="potion-item flex flex-col items-center" data-color="#00A8E8" data-emotion="NERVOUS">
+                    <div class="w-20 h-24 md:w-24 md:h-28 relative">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                            <path d="M40 20 L60 20 L55 40 L80 75 A10 10 0 0 1 70 90 L30 90 A10 10 0 0 1 20 75 L45 40 Z"
+                                fill="rgba(255,255,255,0.8)" stroke="#1A1A1A" stroke-width="4" />
+                            <path d="M30 65 L70 65 L76 75 A6 6 0 0 1 70 87 L30 87 A6 6 0 0 1 24 75 Z" fill="#00A8E8"
+                                stroke="#1A1A1A" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <span
+                        class="font-bangers text-xl md:text-2xl mt-2 bg-comic-blue text-white px-3 border-2 border-black rounded shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">NERVOUS</span>
+                </div>
+
+                <!-- Curious -->
+                <div class="potion-item flex flex-col items-center" data-color="#FF007F" data-emotion="CURIOUS">
+                    <div class="w-20 h-24 md:w-24 md:h-28 relative">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                            <circle cx="50" cy="65" r="25" fill="rgba(255,255,255,0.8)" stroke="#1A1A1A"
+                                stroke-width="4" />
+                            <rect x="40" y="20" width="20" height="25" fill="rgba(255,255,255,0.8)" stroke="#1A1A1A"
+                                stroke-width="4" />
+                            <path d="M30 65 A20 20 0 0 0 70 65 Z" fill="#FF007F" stroke="#1A1A1A" stroke-width="2" />
+                        </svg>
+                    </div>
+                    <span
+                        class="font-bangers text-xl md:text-2xl mt-2 bg-comic-magenta text-white px-3 border-2 border-black rounded shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">CURIOUS</span>
+                </div>
+
+                <!-- Brave -->
+                <div class="potion-item flex flex-col items-center" data-color="#00E676" data-emotion="BRAVE">
+                    <div class="w-20 h-24 md:w-24 md:h-28 relative">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">
+                            <path d="M50 20 L75 40 L65 90 L35 90 L25 40 Z" fill="rgba(255,255,255,0.8)" stroke="#1A1A1A"
+                                stroke-width="4" />
+                            <path d="M40 85 L60 85 L65 45 L50 30 L35 45 Z" fill="#00E676" stroke="#1A1A1A"
+                                stroke-width="2" />
+                        </svg>
+                    </div>
+                    <span
+                        class="font-bangers text-xl md:text-2xl mt-2 bg-comic-green text-black px-3 border-2 border-black rounded shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">BRAVE</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Player HUD (Hidden until selected) -->
+    <div id="player-hud"
+        class="absolute bottom-4 left-4 z-50 flex items-center gap-3 bg-white p-2 comic-border comic-shadow rounded-full transform translate-y-32 transition-transform duration-500">
+        <div id="hud-emoji"
+            class="w-12 h-12 bg-comic-yellow rounded-full border-2 border-black flex items-center justify-center text-3xl">
+        </div>
+        <div class="pr-4 hidden sm:block">
+            <div class="font-bangers text-sm text-gray-500">PLAYER 1</div>
+            <div id="hud-role" class="font-bangers text-xl leading-none"></div>
+        </div>
+    </div>
+
+    <!-- Action Text Element -->
+    <div id="action-text" class="action-text">BAM!</div>
+
+    <!-- MAIN SCRIPT -->
+    <script>
+        // --- 1. ANIME.JS: FLOATING BACKGROUND BUBBLES ---
+        const bgContainer = document.getElementById('floating-bg-items');
+        const elements = ['{ }', '< >', '#', 'JS', 'C++', 'CSS'];
+        const colors = ['#FFD500', '#00A8E8', '#FF007F', '#00E676'];
+
+        for (let i = 0; i < 15; i++) {
+            let el = document.createElement('div');
+            el.innerText = elements[Math.floor(Math.random() * elements.length)];
+            el.className = 'absolute font-bangers text-4xl md:text-6xl opacity-50';
+            el.style.color = colors[Math.floor(Math.random() * colors.length)];
+            el.style.left = `${Math.random() * 100}%`;
+            el.style.top = `${Math.random() * 100}%`;
+            // Comic outline
+            el.style.webkitTextStroke = '1px rgba(0,0,0,0.3)';
+            bgContainer.appendChild(el);
+        }
+
+        anime({
+            targets: '#floating-bg-items div',
+            translateY: () => [anime.random(-20, 20), anime.random(-100, -200)],
+            translateX: () => [anime.random(-20, 20), anime.random(-50, 50)],
+            rotate: () => anime.random(-30, 30),
+            scale: () => [anime.random(0.8, 1.2), anime.random(0.5, 1.5)],
+            opacity: [0.2, 0.6, 0],
+            duration: () => anime.random(4000, 8000),
+            easing: 'linear',
+            loop: true,
+            delay: anime.stagger(200)
+        });
+
+        // --- 2. GSAP INITIAL ANIMATIONS ---
+        gsap.registerPlugin(Draggable);
+
+        // Intro Panel Animation Timeline
+        const tlIntro = gsap.timeline();
+        tlIntro.from("#intro-bubble", { y: -100, opacity: 0, rotation: -5, duration: 0.8, ease: "back.out(1.7)" })
+            .from("#teacher-avatar", { scale: 0, rotation: 180, duration: 0.8, ease: "back.out(1.5)" }, "-=0.4")
+            .from("#panel-1 button", { y: 50, opacity: 0, duration: 0.5, ease: "power2.out" }, "-=0.2");
+
+        // Hover effect for teacher
+        gsap.to("#teacher-avatar", { y: -10, duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
+
+        // Comic Action Text pop effect
+        function popActionText(text, x, y) {
+            const actionEl = document.getElementById('action-text');
+            actionEl.innerText = text;
+            actionEl.style.left = `${x}px`;
+            actionEl.style.top = `${y}px`;
+
+            gsap.fromTo(actionEl,
+                { scale: 0, opacity: 1, rotation: -20 },
+                { scale: 1.5, opacity: 0, rotation: 10, duration: 0.8, ease: "power4.out" }
+            );
+        }
+
+        // --- 3. PANEL NAVIGATION ---
+        let currentAvatar = {};
+
+        function goToPanel(panelNumber) {
+            // Play click effect
+            popActionText("SWOOSH!", window.innerWidth / 2, window.innerHeight / 2);
+
+            // Hide all
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+            // Show requested
+            const nextPanel = document.getElementById(`panel-${panelNumber}`);
+            nextPanel.classList.add('active');
+
+            // Specific Panel Entry Animations
+            if (panelNumber === 2) {
+                gsap.from("#panel-2 h2", { scale: 0.5, opacity: 0, rotation: 10, duration: 0.5, ease: "back.out(2)" });
+                gsap.from(".avatar-btn", {
+                    y: 100, opacity: 0,
+                    stagger: 0.15,
+                    duration: 0.6,
+                    ease: "back.out(1.5)"
+                });
+            } else if (panelNumber === 3) {
+                gsap.from("#portal-bubble", { x: -200, opacity: 0, duration: 0.6, ease: "back.out(1)" });
+                gsap.from("#portal-container", { scale: 0, rotation: 360, duration: 1, ease: "elastic.out(1, 0.5)" }, "-=0.3");
+                gsap.from(".potion-item", { y: 100, opacity: 0, stagger: 0.2, duration: 0.5, ease: "back.out" }, "-=0.5");
+
+                initDraggablePotions();
+            }
+        }
+
+        function selectAvatar(role, emoji) {
+            currentAvatar = { role, emoji };
+
+            // Update HUD
+            document.getElementById('hud-emoji').innerText = emoji;
+            document.getElementById('hud-role').innerText = role.toUpperCase();
+
+            // Bring HUD up
+            const hud = document.getElementById('player-hud');
+            hud.style.transform = 'translateY(0)';
+
+            // Create explosion effect on click
+            popActionText("BAM!", event.clientX, event.clientY);
+
+            // Move to Step 3
+            setTimeout(() => { goToPanel(3); }, 300);
+        }
+
+        // --- 4. DRAG AND DROP (GSAP) ---
+        function initDraggablePotions() {
+            Draggable.create(".potion-item", {
+                type: "x,y",
+                edgeResistance: 0.65,
+                bounds: "body",
+                onPress: function () {
+                    // Bring to front
+                    gsap.to(this.target, { scale: 1.2, duration: 0.2 });
+                    this.target.style.zIndex = 1000;
+                },
+                onDrag: function () {
+                    if (this.hitTest("#drop-zone", "50%")) {
+                        gsap.to("#drop-zone", { scale: 1.1, borderColor: this.target.dataset.color, duration: 0.2 });
+                    } else {
+                        gsap.to("#drop-zone", { scale: 1, borderColor: "#1A1A1A", duration: 0.2 });
+                    }
+                },
+                onRelease: function () {
+                    if (this.hitTest("#drop-zone", "50%")) {
+                        // SUCCESS! Dropped in portal
+                        handlePortalActivation(this.target);
+                    } else {
+                        // Revert back
+                        gsap.to(this.target, { x: 0, y: 0, scale: 1, duration: 0.5, ease: "elastic.out(1, 0.5)" });
+                        this.target.style.zIndex = "";
+                        gsap.to("#drop-zone", { scale: 1, borderColor: "#1A1A1A", duration: 0.2 });
+                    }
+                }
+            });
+        }
+
+        // --- 5. THE CLIMAX ---
+        function handlePortalActivation(potionElement) {
+            const color = potionElement.dataset.color;
+            const emotion = potionElement.dataset.emotion;
+
+            // Hide the dropped potion
+            gsap.to(potionElement, { scale: 0, opacity: 0, duration: 0.2 });
+
+            // 1. Screen Shake (Comic Book Style)
+            gsap.to("body", {
+                x: () => anime.random(-15, 15),
+                y: () => anime.random(-15, 15),
+                duration: 0.05,
+                repeat: 10,
+                yoyo: true,
+                onComplete: () => gsap.set("body", { x: 0, y: 0 })
+            });
+
+            popActionText("KABOOM!", window.innerWidth / 2, window.innerHeight / 2 - 100);
+
+            // 2. Portal Transformation
+            document.querySelector('.drop-zone-text').style.display = 'none';
+            gsap.to("#portal-core-bg", { backgroundColor: color, duration: 0.5 });
+            gsap.to("#portal-swirl", { backgroundImage: `conic-gradient(from 0deg, transparent 0deg, ${color} 20deg, transparent 40deg, ${color} 60deg, transparent 80deg, ${color} 100deg, transparent 120deg, ${color} 140deg, transparent 160deg, ${color} 180deg, transparent 200deg, ${color} 220deg, transparent 240deg, ${color} 260deg, transparent 280deg, ${color} 300deg, transparent 320deg, ${color} 340deg, transparent 360deg)`, duration: 0.5 });
+
+            // Speed up swirl
+            document.getElementById('portal-swirl').style.animationDuration = '0.5s';
+            gsap.to("#drop-zone", { scale: 1.5, duration: 1, ease: "power2.inOut" });
+
+            // 3. Hide other UI elements
+            gsap.to("#portal-bubble", { scale: 0, opacity: 0, duration: 0.3 });
+            gsap.to(".potion-item", { scale: 0, opacity: 0, duration: 0.3, stagger: 0.1 });
+            gsap.to("#player-hud", { y: 150, duration: 0.5 });
+
+            // 4. Suck Avatar into portal
+            setTimeout(() => {
+                const flyingAvatar = document.createElement('div');
+                flyingAvatar.innerText = currentAvatar.emoji;
+                flyingAvatar.className = 'absolute text-7xl z-50 filter drop-shadow-xl';
+                flyingAvatar.style.left = '20px';
+                flyingAvatar.style.bottom = '20px';
+                document.body.appendChild(flyingAvatar);
+
+                const portalRect = document.getElementById('drop-zone').getBoundingClientRect();
+                const targetX = portalRect.left + portalRect.width / 2 - 35; // center minus half width
+                const targetY = portalRect.top + portalRect.height / 2 - 35;
+
+                // Suck the background visually into the portal!
+                gsap.to(".halftone, #floating-bg-items", {
+                    scale: 0,
+                    rotation: 720,
+                    opacity: 0,
+                    transformOrigin: `${targetX + 35}px ${targetY + 35}px`,
+                    duration: 1.5,
+                    ease: "power3.in"
+                });
+
+                // Complex GSAP path for sucking in
+                gsap.to(flyingAvatar, {
+                    x: targetX - 20,
+                    y: -(window.innerHeight - targetY - 20),
+                    rotation: 1080,
+                    scale: 0,
+                    duration: 1.5,
+                    ease: "power3.in",
+                    onComplete: () => {
+                        flyingAvatar.remove();
+                        showFinalScreen();
+                        setTimeout(() => {
+                            if (window.parent && window.parent.nextSlide) {
+                                window.parent.nextSlide();
+                            }
+                        }, 2000);
+                    }
+                });
+            }, 500);
+        }
+
+        function showFinalScreen() {
+            // Clear Panel 3 completely
+            document.getElementById('panel-3').innerHTML = `
+                <div class="text-center z-50">
+                    <div class="inline-block bg-white p-8 comic-border comic-shadow rounded-3xl transform -rotate-2">
+                        <h1 class="font-bangers text-6xl md:text-8xl text-transparent bg-clip-text bg-gradient-to-r from-comic-blue to-comic-magenta tracking-wider mb-4" style="-webkit-text-stroke: 2px black;">
+                            LEVEL 1<br>UNLOCKED!
+                        </h1>
+                        <p class="font-bold text-2xl md:text-3xl">You are now a Metaverse Creator!</p>
+                    </div>
+                </div>
+            `;
+
+            // Pop effect for final screen
+            gsap.from("#panel-3 div div", { scale: 0, rotation: -20, duration: 1, ease: "elastic.out(1, 0.4)" });
+
+            // Background explosion via Anime.js
+            const explosionContainer = document.createElement('div');
+            explosionContainer.className = 'absolute inset-0 pointer-events-none z-40';
+            document.body.appendChild(explosionContainer);
+
+            for (let i = 0; i < 50; i++) {
+                let p = document.createElement('div');
+                p.className = 'absolute w-4 h-4 rounded-full';
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.left = '50%';
+                p.style.top = '50%';
+                explosionContainer.appendChild(p);
+            }
+
+            anime({
+                targets: explosionContainer.children,
+                translateX: () => anime.random(-500, 500),
+                translateY: () => anime.random(-500, 500),
+                scale: [0, anime.random(1, 3)],
+                opacity: [1, 0],
+                duration: () => anime.random(1000, 2000),
+                easing: 'easeOutExpo'
+            });
+        }
+    </script>
+</body>
+
+</html>

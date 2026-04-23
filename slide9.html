@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Comic Metaverse: The Learning Blueprint</title>
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts: Comic Theme -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Lottie Player (animated character illustrations) -->
+    <script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
+
+
+
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background: url('./assets/The Methodology Pyramid.png') center/cover no-repeat;
+            /* Vibrant Purple Background */
+            font-family: 'Comic Neue', cursive;
+            /* Removed overflow-x: hidden to prevent vertical clipping bugs */
+            touch-action: auto;
+        }
+
+        /* Safe wrapper for overflow */
+        .app-wrapper {
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            padding-bottom: 4rem;
+            /* Ensure space at the bottom */
+        }
+
+        /* Comic Book Halftone Background */
+        .halftone-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: radial-gradient(circle, #000 2px, transparent 2.5px);
+            background-size: 20px 20px;
+            opacity: 0.15;
+        }
+
+        /* Comic Panels */
+        .comic-panel {
+            background: white;
+            border: 6px solid #1A1A1A;
+            border-radius: 24px;
+            box-shadow: 8px 8px 0px 0px #1A1A1A;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* --- PYRAMID STYLING --- */
+        .pyramid-svg {
+            width: 100%;
+            height: auto;
+            max-height: 350px;
+            filter: drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.5));
+            overflow: visible;
+        }
+
+        .tier-shape {
+            stroke: #1A1A1A;
+            stroke-width: 6;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: center;
+        }
+
+        .tier-text {
+            fill: #1A1A1A;
+            font-family: 'Bangers', cursive;
+            font-size: 24px;
+            text-anchor: middle;
+            pointer-events: none;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 0px white;
+            transition: all 0.2s;
+        }
+
+        /* Hover & Active States for Pyramid */
+        .tier-group:hover .tier-shape {
+            filter: brightness(1.2);
+            transform: scale(1.02);
+        }
+
+        .tier-group.active .tier-shape {
+            transform: scale(1.05);
+            stroke-width: 8;
+        }
+
+        .tier-group.active .tier-text {
+            font-size: 28px;
+        }
+
+        /* Initial colors */
+        #shape-create {
+            fill: #FF007F;
+        }
+
+        #shape-understand {
+            fill: #00A8E8;
+        }
+
+        #shape-explore {
+            fill: #FFD500;
+        }
+
+        /* --- FOLDERS STYLING --- */
+        .folder-card {
+            background: white;
+            border: 6px solid #1A1A1A;
+            border-radius: 16px 24px 24px 24px;
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 6px 6px 0px 0px #1A1A1A;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 180px;
+        }
+
+        /* Folder Tab Graphic */
+        .folder-card::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: -6px;
+            width: 80px;
+            height: 20px;
+            background: inherit;
+            border: 6px solid #1A1A1A;
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            z-index: -1;
+        }
+
+        .folder-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 10px 14px 0px 0px #1A1A1A;
+            filter: brightness(1.05);
+        }
+
+        .folder-card:active {
+            transform: translateY(0);
+            box-shadow: 2px 2px 0px 0px #1A1A1A;
+        }
+
+        /* Detail Modal */
+        #detail-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border: 8px solid #1A1A1A;
+            border-radius: 30px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 12px 12px 0px #FFD500;
+            transform: scale(0.8);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            background: #FF007F;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Bangers', cursive;
+            font-size: 2rem;
+            color: white;
+            border: 6px solid #1A1A1A;
+            box-shadow: 4px 4px 0 #1A1A1A;
+        }
+
+        .close-btn:hover {
+            background: #FFD500;
+            color: #1A1A1A;
+            transform: scale(1.1);
+        }
+
+        /* Sound Toggle */
+        #sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: white;
+            border: 4px solid #1A1A1A;
+            border-radius: 50%;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #1A1A1A;
+            transition: all 0.2s;
+        }
+
+        #sound-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        #sound-toggle:active {
+            transform: scale(0.9);
+            box-shadow: 0 0 0 #1A1A1A;
+        }
+    </style>
+</head>
+
+<body class="antialiased">
+
+    <!-- Comic Halftone Background -->
+    <div class="halftone-bg"></div>
+
+    <button id="sound-toggle" onclick="toggleMute()">🔊</button>
+
+    <!-- Main Layout Container -->
+    <div class="w-full max-w-6xl mx-auto flex flex-col p-4 md:p-8 pt-8 gap-10 relative z-10 pb-20">
+
+        <!-- Header -->
+        <div class="text-center w-full mt-4">
+            <h1 class="font-bangers text-5xl md:text-7xl text-white tracking-widest drop-shadow-md uppercase"
+                style="-webkit-text-stroke: 2px #1A1A1A;">
+                THE <span class="text-comic-yellow">TALENTGUM</span> BLUEPRINT
+            </h1>
+            <p
+                class="text-white font-bold mt-4 text-xl md:text-2xl bg-comic-dark inline-block px-6 py-2 rounded-full border-2 border-white shadow-lg">
+                Tap the pyramid and explore our classroom features below!
+            </p>
+        </div>
+
+        <!-- TOP SECTION: The Methodology Pyramid -->
+        <div
+            class="comic-panel w-full flex flex-col md:flex-row items-center justify-center p-6 md:p-10 gap-8 lg:gap-12">
+
+            <!-- Left: Interactive Pyramid + Lottie character -->
+            <div class="w-full md:w-1/2 flex flex-col items-center justify-center py-4 gap-4">
+                <!-- Lottie thinking/learning character above pyramid -->
+                <div class="w-36 h-36">
+                    <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f31f/512.gif"
+                        style="width: 200px; height: 200px; object-fit: contain;">
+                </div>
+                <svg viewBox="-10 -10 320 280" class="pyramid-svg">
+
+                    <!-- Top Tier: Create (C) -->
+                    <g class="tier-group" id="tier-create" onclick="selectTier('create')">
+                        <polygon points="150,10 200,90 100,90" class="tier-shape" id="shape-create" />
+                        <text x="150" y="65" class="tier-text">C: CREATE</text>
+                    </g>
+
+                    <!-- Middle Tier: Understand (B) -->
+                    <g class="tier-group" id="tier-understand" onclick="selectTier('understand')">
+                        <polygon points="90,100 210,100 250,170 50,170" class="tier-shape" id="shape-understand" />
+                        <text x="150" y="142" class="tier-text">B: UNDERSTAND</text>
+                    </g>
+
+                    <!-- Bottom Tier: Explore (A) -->
+                    <g class="tier-group active" id="tier-explore" onclick="selectTier('explore')">
+                        <polygon points="40,180 260,180 300,250 0,250" class="tier-shape" id="shape-explore" />
+                        <text x="150" y="222" class="tier-text">A: EXPLORE</text>
+                    </g>
+
+                </svg>
+            </div>
+
+            <!-- Right: Dynamic Content Panel -->
+            <div class="w-full md:w-1/2 flex flex-col justify-center items-center md:items-start text-center md:text-left pt-6 md:pt-0"
+                id="pyramid-content">
+                <!-- Animated Noto emoji as tier icon (swapped via JS) -->
+                <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-comic-yellow border-4 border-comic-dark mb-6 shadow-[4px_4px_0px_#1A1A1A] transition-colors duration-300 overflow-hidden"
+                    id="tier-icon-container">
+                    <img id="tier-icon" src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f50d/512.gif" alt="Explore"
+                        class="w-16 h-16 object-contain">
+                </div>
+
+                <h2 class="font-bangers text-5xl md:text-6xl text-comic-dark mb-4 tracking-wide uppercase transition-colors duration-300"
+                    id="tier-title">Explore</h2>
+
+                <p class="text-gray-800 text-xl md:text-2xl font-bold leading-relaxed bg-gray-100 p-4 rounded-xl border-4 border-gray-300"
+                    id="tier-desc">
+                    The student will explore the functionality that needs to be created.
+                </p>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM SECTION: Course Features -->
+        <div class="w-full mt-4">
+            <h3 class="font-bangers text-4xl md:text-5xl text-white text-center uppercase tracking-widest mb-8 drop-shadow-md"
+                style="-webkit-text-stroke: 1.5px #1A1A1A;">
+                COURSE FEATURES
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+
+                <div class="folder-card bg-comic-blue" onclick="openFeature('projects')">
+                    <div
+                        class="mb-4 w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-comic-dark shadow-[4px_4px_0_#1A1A1A] overflow-hidden">
+                        <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4bb/512.gif" alt="Laptop"
+                            class="w-16 h-16 object-contain">
+                    </div>
+                    <h4 class="font-bangers text-2xl md:text-3xl text-white leading-snug tracking-wide"
+                        style="-webkit-text-stroke: 1px #1A1A1A;">Interactive Projects &amp; Challenges</h4>
+                </div>
+
+                <div class="folder-card bg-comic-green" onclick="openFeature('debug')">
+                    <div
+                        class="mb-4 w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-comic-dark shadow-[4px_4px_0_#1A1A1A] overflow-hidden">
+                        <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f41b/512.gif" alt="Bug"
+                            class="w-16 h-16 object-contain">
+                    </div>
+                    <h4 class="font-bangers text-2xl md:text-3xl text-white leading-snug tracking-wide"
+                        style="-webkit-text-stroke: 1px #1A1A1A;">Debugging &amp; Problem-Solving</h4>
+                </div>
+
+                <div class="folder-card bg-comic-yellow" onclick="openFeature('collab')">
+                    <div
+                        class="mb-4 w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-comic-dark shadow-[4px_4px_0_#1A1A1A] overflow-hidden">
+                        <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f91d/512.gif" alt="Handshake"
+                            class="w-16 h-16 object-contain">
+                    </div>
+                    <h4 class="font-bangers text-2xl md:text-3xl text-comic-dark leading-snug tracking-wide">
+                        Collaboration &amp; Teamwork</h4>
+                </div>
+
+                <div class="folder-card bg-comic-magenta" onclick="openFeature('experience')">
+                    <div
+                        class="mb-4 w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-comic-dark shadow-[4px_4px_0_#1A1A1A] overflow-hidden">
+                        <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.gif" alt="Rocket"
+                            class="w-16 h-16 object-contain">
+                    </div>
+                    <h4 class="font-bangers text-2xl md:text-3xl text-white leading-snug tracking-wide"
+                        style="-webkit-text-stroke: 1px #1A1A1A;">Experiential Learning</h4>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Detail Modal Overlay -->
+    <div id="detail-modal">
+        <div class="modal-content" id="modal-card">
+            <div class="close-btn" onclick="closeFeature()">X</div>
+            <div class="inline-flex items-center justify-center w-32 h-32 rounded-full bg-gray-100 border-4 border-comic-dark mb-6 shadow-[6px_6px_0px_#1A1A1A] overflow-hidden"
+                id="modal-icon-container">
+                <img id="modal-icon" src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f4bb/512.gif"
+                    class="w-20 h-20 object-contain" alt="icon">
+            </div>
+            <h2 id="modal-title"
+                class="font-bangers text-4xl md:text-5xl text-comic-dark mb-6 uppercase tracking-wider">Title</h2>
+            <p id="modal-desc" class="text-gray-800 text-2xl md:text-3xl font-bold leading-relaxed">
+                Description goes here.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA STRUCTURES
+        // ==========================================
+
+        const methodologyData = {
+            'explore': {
+                title: 'Explore', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f50d/512.gif',
+                color: '#FFD500', textColor: '#1A1A1A',
+                desc: 'The student will explore the functionality that needs to be created.'
+            },
+            'understand': {
+                title: 'Understand', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4a1/512.gif',
+                color: '#00A8E8', textColor: '#1A1A1A',
+                desc: 'The student will understand and learn underlying logic behind the project that needs to be created.'
+            },
+            'create': {
+                title: 'Create', icon: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.gif',
+                color: '#FF007F', textColor: '#1A1A1A',
+                desc: 'The student will create project based on previous learnings.'
+            }
+        };
+
+        const featureData = {
+            'projects': {
+                title: 'Interactive Projects', gif: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4bb/512.gif', color: '#00A8E8',
+                desc: 'Engage in hands-on projects and coding challenges.'
+            },
+            'debug': {
+                title: 'Debugging', gif: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f41b/512.gif', color: '#00E676',
+                desc: 'Develop perseverance as you tackle coding challenges and analyze code snippets to detect errors.'
+            },
+            'collab': {
+                title: 'Collaboration', gif: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f91d/512.gif', color: '#FFD500',
+                desc: 'Learn the importance of collaborating with teachers on projects, sharing code, reviewing contributions to develop essential teamwork skills.'
+            },
+            'experience': {
+                title: 'Experiential Learning', gif: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.gif', color: '#FF007F',
+                desc: 'Fun and engaging student experience with our unique curriculum.'
+            }
+        };
+
+        // ==========================================
+        // 2. AUDIO SYNTHESIZER
+        // ==========================================
+        let audioCtx;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('sound-toggle').innerText = isMuted ? '🔇' : '🔊';
+        }
+
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (isMuted) return;
+            if (!audioCtx) initAudio();
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Fun cartoon sounds
+        function playTierSelect() { playTone(400, 'square', 0.1, 0.05); setTimeout(() => playTone(600, 'square', 0.15, 0.05), 50); }
+        function playFolderOpen() { playTone(300, 'sine', 0.1, 0.1); setTimeout(() => playTone(500, 'sine', 0.2, 0.1), 100); }
+        function playFolderClose() { playTone(500, 'sine', 0.1, 0.1); setTimeout(() => playTone(300, 'sine', 0.2, 0.1), 50); }
+
+        // ==========================================
+        // 3. UI INTERACTIONS (Methodology Pyramid)
+        // ==========================================
+        function selectTier(tierId) {
+            playTierSelect();
+
+            // Update SVG Classes
+            document.querySelectorAll('.tier-group').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tier-${tierId}`).classList.add('active');
+
+            // Update Content with GSAP Bounce
+            const contentPanel = document.getElementById('pyramid-content');
+            gsap.to(contentPanel, {
+                scale: 0.9, opacity: 0.5, duration: 0.15,
+                onComplete: () => {
+                    const data = methodologyData[tierId];
+                    // Swap animated GIF image src instead of innerText
+                    document.getElementById('tier-icon').src = data.icon;
+                    document.getElementById('tier-icon').alt = data.title;
+                    document.getElementById('tier-title').innerText = data.title;
+                    document.getElementById('tier-desc').innerText = data.desc;
+
+                    // Update Colors based on tier
+                    document.getElementById('tier-title').style.color = data.color;
+                    document.getElementById('tier-icon-container').style.backgroundColor = data.color;
+
+                    gsap.to(contentPanel, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.5)" });
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. UI INTERACTIONS (Course Folders)
+        // ==========================================
+        function openFeature(featureId) {
+            playFolderOpen();
+            const data = featureData[featureId];
+
+            // Populate Modal with animated GIF
+            document.getElementById('modal-icon').src = data.gif;
+            document.getElementById('modal-icon').alt = data.title;
+            document.getElementById('modal-title').innerText = data.title;
+            document.getElementById('modal-title').style.color = data.color;
+            document.getElementById('modal-desc').innerText = data.desc;
+
+            // Update Modal styling to match clicked folder
+            const card = document.getElementById('modal-card');
+            card.style.boxShadow = `16px 16px 0px ${data.color}`;
+            document.getElementById('modal-icon-container').style.backgroundColor = data.color;
+
+            // Show Modal
+            const modal = document.getElementById('detail-modal');
+
+            modal.style.pointerEvents = 'auto';
+            gsap.to(modal, { opacity: 1, duration: 0.2 });
+            gsap.fromTo(card, { scale: 0.5, y: 100, rotation: -10 }, { scale: 1, y: 0, rotation: 0, duration: 0.6, ease: "elastic.out(1, 0.7)" });
+        }
+
+        function closeFeature() {
+            playFolderClose();
+            const modal = document.getElementById('detail-modal');
+            const card = document.getElementById('modal-card');
+
+            modal.style.pointerEvents = 'none';
+            gsap.to(card, { scale: 0.5, y: 50, rotation: 10, duration: 0.3, ease: "power2.in" });
+            gsap.to(modal, { opacity: 0, duration: 0.3, delay: 0.1 });
+        }
+
+        // ==========================================
+        // 5. INITIALIZATION & ANIMATIONS
+        // ==========================================
+        window.onload = () => {
+            // Initial Playful Entrance Animation
+            gsap.from("h1", { y: -50, opacity: 0, rotation: -2, duration: 1, ease: "bounce.out" });
+            gsap.from(".comic-panel", { y: 100, opacity: 0, duration: 0.8, ease: "back.out(1.2)", delay: 0.2 });
+
+            // Stagger folders - Use fromTo and clearProps to guarantee they become visible even if interrupted
+            gsap.fromTo(".folder-card",
+                { y: 100, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: "back.out(1.5)", delay: 0.6, clearProps: "all" }
+            );
+
+            // Draw pyramid SVG paths safely
+            gsap.fromTo(".tier-shape",
+                { scaleY: 0, transformOrigin: "bottom" },
+                { scaleY: 1, duration: 0.8, stagger: 0.2, ease: "power3.out", delay: 0.8, clearProps: "transform" }
+            );
+            gsap.fromTo(".tier-text",
+                { scale: 0 },
+                { scale: 1, duration: 0.5, stagger: 0.2, delay: 1.2, ease: "back.out(2)", clearProps: "transform" }
+            );
+
+            // Initialize audio on first click
+            document.body.addEventListener('pointerdown', initAudio, { once: true });
+        };
+    </script>
+</body>
+
+</html>

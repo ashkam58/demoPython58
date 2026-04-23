@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Tailwind standalone CLI binary (128MB - too large for git)
+tailwindcss.exe
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Lock files (optional - uncomment if you want to track it)
+# package-lock.json
+
+# Vercel
+.vercel/
