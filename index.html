@@ -81,16 +81,16 @@
     <link rel="preload" as="image" href="./assets/astronaut_avatar.png">
     <link rel="preload" as="image" href="./assets/compass_quest_bg.png">
     <link rel="preload" as="image" href="./assets/guardian_robot.png">
-    <link rel="preload" as="image" href="./assets/The Compass Quest.png">
-    <link rel="preload" as="image" href="./assets/The Friendship Bridge.png">
-    <link rel="preload" as="image" href="./assets/The Journey Roadmap.png">
-    <link rel="preload" as="image" href="./assets/The Jungle Ruins.png">
-    <link rel="preload" as="image" href="./assets/The Methodology Pyramid.png">
-    <link rel="preload" as="image" href="./assets/The Real-World Planet.png">
-    <link rel="preload" as="image" href="./assets/The Victory Dance.png">
-    <link rel="preload" as="image" href="./assets/The Wake-Up Stage.png">
-    <link rel="preload" as="image" href="./assets/The Warm-Up Labyrinth.png">
-    <link rel="preload" as="image" href="./assets/Welcome to the Metaverse.png">
+    <link rel="preload" as="image" href="./assets/The%20Compass%20Quest.png">
+    <link rel="preload" as="image" href="./assets/The%20Friendship%20Bridge.png">
+    <link rel="preload" as="image" href="./assets/The%20Journey%20Roadmap.png">
+    <link rel="preload" as="image" href="./assets/The%20Jungle%20Ruins.png">
+    <link rel="preload" as="image" href="./assets/The%20Methodology%20Pyramid.png">
+    <link rel="preload" as="image" href="./assets/The%20Real-World%20Planet.png">
+    <link rel="preload" as="image" href="./assets/The%20Victory%20Dance.png">
+    <link rel="preload" as="image" href="./assets/The%20Wake-Up%20Stage.png">
+    <link rel="preload" as="image" href="./assets/The%20Warm-Up%20Labyrinth.png">
+    <link rel="preload" as="image" href="./assets/Welcome%20to%20the%20Metaverse.png">
 </head>
 
 <body>
@@ -130,6 +130,7 @@
         ];
 
         let currentSlideIndex = 0;
+        let isTransitioning = false;
 
         // Comic catchphrases for transitions
         const phrases = ["BAM!", "POW!", "WHAM!", "ZAP!", "KABOOM!"];
@@ -140,6 +141,8 @@
          * The child slide will call `window.parent.nextSlide()` to transition!
          */
         window.nextSlide = function () {
+            if (isTransitioning) return;
+            isTransitioning = true;
             if (currentSlideIndex < slides.length - 1) {
                 currentSlideIndex++;
                 performTransition(slides[currentSlideIndex]);
@@ -147,6 +150,17 @@
                 // If we are at the end, jump back to the beginning to loop!
                 currentSlideIndex = 0;
                 performTransition(slides[0], "RESTART!");
+            }
+        };
+
+        window.prevSlide = function () {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            if (currentSlideIndex > 0) {
+                currentSlideIndex--;
+                performTransition(slides[currentSlideIndex], "BACK!");
+            } else {
+                isTransitioning = false;
             }
         };
 
@@ -205,6 +219,7 @@
                     onComplete: () => {
                         // Reset ready for next time
                         gsap.set(overlay, { x: '100%' });
+                        isTransitioning = false;
                     }
                 });
             };
