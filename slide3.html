@@ -894,7 +894,10 @@
                         { scale: 1, rotation: -2, duration: 0.8, ease: "elastic.out(1, 0.5)" });
 
                     // Auto-advance and button both work
+                    let isAdvancing = false;
                     const goNext = () => {
+                        if (isAdvancing) return;
+                        isAdvancing = true;
                         if (window.parent && window.parent.nextSlide) {
                             window.parent.nextSlide();
                         } else {
