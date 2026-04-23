@@ -352,8 +352,8 @@
 
         <!-- LEFT/TOP: GAME VIEW (Main focus) -->
         <div id="game-view"
-            class="relative flex-1 h-[55vh] md:h-full overflow-hidden bg-[url('./assets/The-Compass-Quest.png')] bg-center bg-cover"
-            style="background-image: url('./assets/The Compass Quest.png');">
+            class="relative flex-1 h-[55vh] md:h-full overflow-hidden bg-center bg-cover"
+            style="background-image: linear-gradient(to bottom, rgba(255, 136, 0, 0.4), rgba(128, 0, 128, 0.6)), url('./assets/The Jungle Ruins.png');">
             <!-- 3D Canvas -->
             <div id="canvas-container" class="absolute inset-0 z-0"></div>
 
@@ -479,8 +479,8 @@
             </p>
             <button
                 class="flex items-center justify-center gap-2 mx-auto bg-comic-green text-white font-bangers text-2xl px-8 py-3 border-4 border-1A1A1A rounded-full hover:bg-green-500 transition-transform hover:scale-105 comic-shadow"
-                onclick="location.reload();">
-                PLAY AGAIN <span class="text-2xl">🔄</span>
+                onclick="if(window.parent && window.parent.nextSlide){window.parent.nextSlide();}else{location.reload();}">
+                NEXT ADVENTURE <span class="text-2xl">➡️</span>
             </button>
         </div>
     </div>
@@ -747,20 +747,23 @@
         });
 
         let touchStartX = 0; let touchStartY = 0;
-        document.addEventListener('touchstart', e => {
-            touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY;
-        }, { passive: true });
+        const gameViewEl = document.getElementById('game-view');
+        if (gameViewEl) {
+            gameViewEl.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY;
+            }, { passive: true });
 
-        document.addEventListener('touchend', e => {
-            if (isMoving) return;
-            let dx = e.changedTouches[0].screenX - touchStartX;
-            let dy = e.changedTouches[0].screenY - touchStartY;
+            gameViewEl.addEventListener('touchend', e => {
+                if (isMoving) return;
+                let dx = e.changedTouches[0].screenX - touchStartX;
+                let dy = e.changedTouches[0].screenY - touchStartY;
 
-            if (Math.abs(dx) > 50 || Math.abs(dy) > 50) {
-                if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0) handleInput('E'); else handleInput('W'); }
-                else { if (dy > 0) handleInput('S'); else handleInput('N'); }
-            }
-        });
+                if (Math.abs(dx) > 50 || Math.abs(dy) > 50) {
+                    if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0) handleInput('E'); else handleInput('W'); }
+                    else { if (dy > 0) handleInput('S'); else handleInput('N'); }
+                }
+            });
+        }
 
         function popComicText(text, x, y) {
             const actionEl = document.getElementById('action-text');
@@ -950,8 +953,44 @@
         }
 
         // INIT
-        window.onload = () => { initThreeJS(); };
+        window.onload = () => {
+    setTimeout(function() { if(typeof startExperience === 'function') startExperience(); }, 2000);
+ initThreeJS(); };
     </script>
+
+<button onclick="if(window.parent && window.parent.nextSlide){window.parent.nextSlide();}else{location.reload();}" class="fixed bottom-4 left-4 bg-comic-yellow text-black font-bangers text-xl px-4 py-2 border-4 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:scale-105 z-50 transition-transform" style="z-index: 9999;">Next Slide</button>
+
+<script>
+// Auto-skip logic for level modals
+window.addEventListener('load', () => {
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.type === 'attributes' && (mutation.attributeName === 'style' || mutation.attributeName === 'class')) {
+                const el = mutation.target;
+                const isVisible = el.style.display === 'flex' || el.classList.contains('flex');
+                if ((el.id === 'success-modal' || el.id === 'level-modal') && isVisible) {
+                    if (!el.dataset.autoSkipping) {
+                        el.dataset.autoSkipping = 'true';
+                        setTimeout(() => {
+                            const btn = el.querySelector('button');
+                            if (btn && typeof btn.click === 'function') {
+                                btn.click();
+                            }
+                            setTimeout(() => { el.dataset.autoSkipping = ''; }, 500); // reset after a bit
+                        }, 2000);
+                    }
+                }
+            }
+        });
+    });
+
+    ['success-modal', 'level-modal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) observer.observe(m, { attributes: true });
+    });
+});
+</script>
+
 </body>
 
 </html>

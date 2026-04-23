@@ -78,6 +78,19 @@
             margin-bottom: 20px;
         }
     </style>
+    <link rel="preload" as="image" href="./assets/astronaut_avatar.png">
+    <link rel="preload" as="image" href="./assets/compass_quest_bg.png">
+    <link rel="preload" as="image" href="./assets/guardian_robot.png">
+    <link rel="preload" as="image" href="./assets/The Compass Quest.png">
+    <link rel="preload" as="image" href="./assets/The Friendship Bridge.png">
+    <link rel="preload" as="image" href="./assets/The Journey Roadmap.png">
+    <link rel="preload" as="image" href="./assets/The Jungle Ruins.png">
+    <link rel="preload" as="image" href="./assets/The Methodology Pyramid.png">
+    <link rel="preload" as="image" href="./assets/The Real-World Planet.png">
+    <link rel="preload" as="image" href="./assets/The Victory Dance.png">
+    <link rel="preload" as="image" href="./assets/The Wake-Up Stage.png">
+    <link rel="preload" as="image" href="./assets/The Warm-Up Labyrinth.png">
+    <link rel="preload" as="image" href="./assets/Welcome to the Metaverse.png">
 </head>
 
 <body>
@@ -92,6 +105,16 @@
     </div>
 
     <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(registration => {
+                    console.log('SW registered: ', registration);
+                }).catch(registrationError => {
+                    console.log('SW registration failed: ', registrationError);
+                });
+            });
+        }
+
         // Array of all slide HTML files in your project directory
         const slides = [
             'Slide1.html',
@@ -165,7 +188,10 @@
             });
 
             // 3. Wait for new file to load, then swipe overlay OUT
-            frame.onload = () => {
+            let transitionDone = false;
+            const finishTransition = () => {
+                if (transitionDone) return;
+                transitionDone = true;
                 // Add a tiny delay to ensure the new slide renders smoothly
                 tl.to([emojiEl, textEl], {
                     scale: 0,
@@ -181,10 +207,18 @@
                         gsap.set(overlay, { x: '100%' });
                     }
                 });
+            };
 
+            frame.onload = () => {
+                finishTransition();
                 // Only listen for the FIRST load event to avoid infinite loops if the iframe refreshes internally
                 frame.onload = null;
             };
+
+            // Auto-skip the modal after 2 seconds maximum!
+            setTimeout(() => {
+                finishTransition();
+            }, 2000);
         }
     </script>
 </body>

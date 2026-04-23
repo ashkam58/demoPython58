@@ -1,55 +1,67 @@
 const fs = require('fs');
 const path = require('path');
-const dirs = fs.readdirSync(__dirname);
 
-dirs.forEach(f => {
-    if (f.startsWith('slide') && f.endsWith('.html') || f.startsWith('Slide') && f.endsWith('.html')) {
-        let content = fs.readFileSync(path.join(__dirname, f), 'utf-8');
-        
-        // Fix single-quoted onclick image parameters
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*2b06_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">⬆️</span>');
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*2b07_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">⬇️</span>');
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*27a1_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">➡️</span>');
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*2b05_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">⬅️</span>');
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*21a9_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">↩️</span>');
-        content = content.replace(/<img[^>]*src=\\'https:\/\/fonts[^>]*21aa_fe0f[^>]*\\'[^\>]*>/g, '<span class=\\"text-xl md:text-3xl\\">↪️</span>');
-        
-        // Also fix the double-quoted versions just in case!
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*2b06_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">⬆️</span>');
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*2b07_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">⬇️</span>');
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*27a1_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">➡️</span>');
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*2b05_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">⬅️</span>');
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*21a9_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">↩️</span>');
-        content = content.replace(/<img[^>]*src="https:\/\/fonts[^>]*21aa_fe0f[^>]*"[^\>]*>/g, '<span class="text-3xl">↪️</span>');
+const dir = 'c:/Users/ashka/OneDrive/Desktop/demoSlide';
+const files = fs.readdirSync(dir);
 
-        // Check for literal `<span class="text-3xl">??</span>` and replace it with the proper arrow inside slide 3!
-        if(f === 'slide3.html') {
-            content = content.replace(/<button class="cmd-btn" onclick="addCommand\('UP', '[^']*'\)">[\s\n]*<span class="text-3xl">\?\?<\/span><\/button>/g, '<button class="cmd-btn" onclick="addCommand(\'UP\', \'<span class=\\\'text-3xl\\\'>⬆️</span>\')"><span class="text-3xl">⬆️</span></button>');
-            content = content.replace(/<button class="cmd-btn" onclick="addCommand\('DOWN', '[^']*'\)">[\s\n]*<span class="text-3xl">\?\?<\/span><\/button>/g, '<button class="cmd-btn" onclick="addCommand(\'DOWN\', \'<span class=\\\'text-3xl\\\'>⬇️</span>\')"><span class="text-3xl">⬇️</span></button>');
-            content = content.replace(/<button class="cmd-btn" onclick="addCommand\('LEFT', '[^']*'\)">[\s\n]*<span class="text-3xl">\?\?<\/span><\/button>/g, '<button class="cmd-btn" onclick="addCommand(\'LEFT\', \'<span class=\\\'text-3xl\\\'>⬅️</span>\')"><span class="text-3xl">⬅️</span></button>');
-            content = content.replace(/<button class="cmd-btn" onclick="addCommand\('RIGHT', '[^']*'\)">[\s\n]*<span class="text-3xl">\?\?<\/span><\/button>/g, '<button class="cmd-btn" onclick="addCommand(\'RIGHT\', \'<span class=\\\'text-3xl\\\'>➡️</span>\')"><span class="text-3xl">➡️</span></button>');
+const buttonHtml = `\n<button onclick="if(window.parent && window.parent.nextSlide){window.parent.nextSlide();}else{location.reload();}" class="fixed bottom-4 right-4 bg-comic-yellow text-black font-bangers text-xl px-4 py-2 border-4 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:scale-105 z-50 transition-transform" style="z-index: 9999;">Next Slide</button>\n`;
+
+const assetsDir = path.join(dir, 'assets');
+const assetFiles = fs.readdirSync(assetsDir).filter(f => f.endsWith('.png') || f.endsWith('.jpg') || f.endsWith('.gif') || f.endsWith('.svg'));
+const preloadLinks = assetFiles.map(f => `<link rel="preload" as="image" href="./assets/${f}">`).join('\n    ');
+
+for (const file of files) {
+    if (file.toLowerCase().startsWith('slide') && file.endsWith('.html')) {
+        let content = fs.readFileSync(path.join(dir, file), 'utf-8');
+
+        // Add button before </body>
+        if (!content.includes('>Next Slide</button>')) {
+            content = content.replace('</body>', buttonHtml + '</body>');
         }
-        
-        if (f === 'slide4.html') {
-             content = content.replace(/<button class="cmd-palette-btn cmd-fwd" onclick="addCommand\('FWD'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-fwd" onclick="addCommand('FWD', '<span class=\\'text-2xl\\'>⬆️</span>', 'FORWARD')"><span class="text-3xl">⬆️</span><span class="text-xs font-bold text-gray-700 block text-center mt-1">FWD</span></button>`);
-             content = content.replace(/<button class="cmd-palette-btn cmd-turn" onclick="addCommand\('LEFT'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-turn" onclick="addCommand('LEFT', '<span class=\\'text-2xl\\'>↩️</span>', 'LEFT')"><span class="text-3xl">↩️</span><span class="text-xs font-bold text-gray-700 block text-center mt-1">TURN<br>LEFT</span></button>`);
-             content = content.replace(/<button class="cmd-palette-btn cmd-turn" onclick="addCommand\('RIGHT'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-turn" onclick="addCommand('RIGHT', '<span class=\\'text-2xl\\'>↪️</span>', 'RIGHT')"><span class="text-3xl">↪️</span><span class="text-xs font-bold text-gray-700 block text-center mt-1">TURN<br>RIGHT</span></button>`);
+
+        // Add setTimeout
+        const startFunctions = ['startExperience', 'startApp', 'startStory'];
+        let addedTimeout = false;
+
+        if (file.toLowerCase() === 'slide1.html') {
+            if (!content.includes('goToPanel(2); }, 2000)')) {
+                const tcode = `\n    setTimeout(function() { if(typeof goToPanel === 'function' && document.getElementById('panel-1') && document.getElementById('panel-1').classList.contains('active')) goToPanel(2); }, 2000);\n`;
+                content = content.replace('</body>', tcode + '</body>');
+                addedTimeout = true;
+            }
+        } else {
+            for (const fn of startFunctions) {
+                if (content.includes(`function ${fn}(`) || content.includes(`${fn}(`)) {
+                    if (!content.includes(`setTimeout(function() { if(typeof ${fn}`)) {
+                        const tcode = `\n    setTimeout(function() { if(typeof ${fn} === 'function') ${fn}(); }, 2000);\n`;
+                        if (content.includes('window.onload = () => {')) {
+                            content = content.replace('window.onload = () => {', 'window.onload = () => {' + tcode);
+                            addedTimeout = true;
+                            break;
+                        } else if (content.includes('window.onload = function() {')) {
+                            content = content.replace('window.onload = function() {', 'window.onload = function() {' + tcode);
+                            addedTimeout = true;
+                            break;
+                        } else {
+                            content = content.replace('</body>', tcode + '</body>');
+                            addedTimeout = true;
+                            break;
+                        }
+                    } else {
+                        addedTimeout = true;
+                        break; // Already has timeout
+                    }
+                }
+            }
         }
-        
-        if (f === 'slide5.html') {
-             content = content.replace(/<button class="cmd-btn" onclick="addCommand\('UP'.*?<\/button>/gs, `<button class="cmd-btn" onclick="addCommand('UP', '<span class=\\'text-3xl\\'>⬆️</span>')"><span class="text-4xl text-white">⬆️</span></button>`);
-             content = content.replace(/<button class="cmd-btn" onclick="addCommand\('DOWN'.*?<\/button>/gs, `<button class="cmd-btn" onclick="addCommand('DOWN', '<span class=\\'text-3xl\\'>⬇️</span>')"><span class="text-4xl text-white">⬇️</span></button>`);
-             content = content.replace(/<button class="cmd-btn" onclick="addCommand\('LEFT'.*?<\/button>/gs, `<button class="cmd-btn" onclick="addCommand('LEFT', '<span class=\\'text-3xl\\'>⬅️</span>')"><span class="text-4xl text-white">⬅️</span></button>`);
-             content = content.replace(/<button class="cmd-btn" onclick="addCommand\('RIGHT'.*?<\/button>/gs, `<button class="cmd-btn" onclick="addCommand('RIGHT', '<span class=\\'text-3xl\\'>➡️</span>')"><span class="text-4xl text-white">➡️</span></button>`);
+
+        fs.writeFileSync(path.join(dir, file), content);
+    } else if (file === 'index.html') {
+        let content = fs.readFileSync(path.join(dir, file), 'utf-8');
+        if (!content.includes('<link rel="preload" as="image"')) {
+            content = content.replace('</head>', `    ${preloadLinks}\n</head>`);
+            fs.writeFileSync(path.join(dir, file), content);
         }
-        
-        if (f === 'slide6.html') {
-             content = content.replace(/<button class="cmd-palette-btn cmd-fwd" onclick="addCommand\('FWD'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-fwd" onclick="addCommand('FWD', '<span class=\\'text-2xl\\'>⬆️</span>', 'FORWARD')"><span class="text-2xl">⬆️</span><span class="font-bangers mt-1 text-sm text-gray-700">FWD</span></button>`);
-             content = content.replace(/<button class="cmd-palette-btn cmd-turn" onclick="addCommand\('LEFT'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-turn" onclick="addCommand('LEFT', '<span class=\\'text-2xl\\'>↩️</span>', 'LEFT')"><span class="text-2xl">↩️</span><span class="font-bangers mt-1 text-sm text-gray-700">TURN<br>LEFT</span></button>`);
-             content = content.replace(/<button class="cmd-palette-btn cmd-turn" onclick="addCommand\('RIGHT'.*?<\/button>/gs, `<button class="cmd-palette-btn cmd-turn" onclick="addCommand('RIGHT', '<span class=\\'text-2xl\\'>↪️</span>', 'RIGHT')"><span class="text-2xl">↪️</span><span class="font-bangers mt-1 text-sm text-gray-700">TURN<br>RIGHT</span></button>`);
-        }
-        
-        fs.writeFileSync(path.join(__dirname, f), content);
     }
-});
-console.log("Fixes applied successfully.");
+}
+console.log('done');

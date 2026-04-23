@@ -709,6 +709,40 @@
             document.body.addEventListener('pointerdown', initAudio, { once: true });
         };
     </script>
+
+<button onclick="if(window.parent && window.parent.nextSlide){window.parent.nextSlide();}else{location.reload();}" class="fixed bottom-4 left-4 bg-comic-yellow text-black font-bangers text-xl px-4 py-2 border-4 border-black rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:scale-105 z-50 transition-transform" style="z-index: 9999;">Next Slide</button>
+
+<script>
+// Auto-skip logic for level modals
+window.addEventListener('load', () => {
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.type === 'attributes' && (mutation.attributeName === 'style' || mutation.attributeName === 'class')) {
+                const el = mutation.target;
+                const isVisible = el.style.display === 'flex' || el.classList.contains('flex');
+                if ((el.id === 'success-modal' || el.id === 'level-modal') && isVisible) {
+                    if (!el.dataset.autoSkipping) {
+                        el.dataset.autoSkipping = 'true';
+                        setTimeout(() => {
+                            const btn = el.querySelector('button');
+                            if (btn && typeof btn.click === 'function') {
+                                btn.click();
+                            }
+                            setTimeout(() => { el.dataset.autoSkipping = ''; }, 500); // reset after a bit
+                        }, 2000);
+                    }
+                }
+            }
+        });
+    });
+
+    ['success-modal', 'level-modal'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m) observer.observe(m, { attributes: true });
+    });
+});
+</script>
+
 </body>
 
 </html>
