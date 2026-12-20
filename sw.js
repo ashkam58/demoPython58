@@ -1,4 +1,4 @@
-const CACHE_NAME = 'comic-metaverse-v1';
+const CACHE_NAME = 'comic-metaverse-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -13,19 +13,19 @@ const ASSETS_TO_CACHE = [
   '/slide8.html',
   '/slide9.html',
   '/slide10.html',
-  '/assets/astronaut_avatar.png',
-  '/assets/compass_quest_bg.png',
-  '/assets/guardian_robot.png',
-  '/assets/The Compass Quest.png',
-  '/assets/The Friendship Bridge.png',
-  '/assets/The Journey Roadmap.png',
-  '/assets/The Jungle Ruins.png',
-  '/assets/The Methodology Pyramid.png',
-  '/assets/The Real-World Planet.png',
-  '/assets/The Victory Dance.png',
-  '/assets/The Wake-Up Stage.png',
-  '/assets/The Warm-Up Labyrinth.png',
-  '/assets/Welcome to the Metaverse.png'
+  '/assets/astronaut_avatar.webp',
+  '/assets/compass_quest_bg.webp',
+  '/assets/guardian_robot.webp',
+  '/assets/The Compass Quest.webp',
+  '/assets/The Friendship Bridge.webp',
+  '/assets/The Journey Roadmap.webp',
+  '/assets/The Jungle Ruins.webp',
+  '/assets/The Methodology Pyramid.webp',
+  '/assets/The Real-World Planet.webp',
+  '/assets/The Victory Dance.webp',
+  '/assets/The Wake-Up Stage.webp',
+  '/assets/The Warm-Up Labyrinth.webp',
+  '/assets/Welcome to the Metaverse.webp'
 ];
 
 self.addEventListener('install', event => {

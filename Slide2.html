@@ -28,7 +28,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: url('./assets/The Friendship Bridge.png') center/cover no-repeat;
+            background: url('./assets/The Friendship Bridge.webp') center/cover no-repeat;
             touch-action: none;
         }
 
@@ -280,7 +280,7 @@
         <div id="guardian-robot" class="absolute bottom-[22%] right-4 md:right-20 w-32 md:w-48 z-10">
             <div class="bg-comic-yellow rounded-3xl p-4 comic-border comic-shadow animate-bounce"
                 style="animation-duration: 2s;">
-                <img src="./assets/guardian_robot.png" alt="Guardian"
+                <img src="./assets/guardian_robot.webp" alt="Guardian"
                     class="w-full h-full object-contain" id="guardian-img">
             </div>
         </div>
@@ -324,7 +324,7 @@
                 <!-- Guardian Mouth Target -->
                 <div id="food-target"
                     class="w-40 h-40 border-8 border-dashed border-1A1A1A rounded-full flex justify-center items-center bg-black bg-opacity-10 relative">
-                    <img src="./assets/guardian_robot.png"
+                    <img src="./assets/guardian_robot.webp"
                         class="absolute inset-0 w-full h-full opacity-50 object-contain" />
                     <span
                         class="font-bangers text-2xl text-comic-dark z-10 bg-white px-2 rounded comic-border">MOUTH</span>
@@ -587,7 +587,7 @@
                     if (this.hitTest("#food-target", "50%")) {
                         // Success!
                         gsap.to(this.target, { scale: 0, duration: 0.3 });
-                        document.getElementById('guardian-img').src = "./assets/guardian_robot.png";
+                        document.getElementById('guardian-img').src = "./assets/guardian_robot.webp";
                         completeMinigame('food');
                     } else {
                         // Revert
@@ -671,7 +671,7 @@
             document.getElementById('the-bridge').classList.add('rainbow');
 
             // Happy Guardian — keep the same local image, just add a bounce
-            document.getElementById('guardian-img').src = "./assets/guardian_robot.png";
+            document.getElementById('guardian-img').src = "./assets/guardian_robot.webp";
             gsap.to("#guardian-robot", { y: -30, duration: 0.3, repeat: 5, yoyo: true });
 
             // Move Player across bridge
